@@ -1093,6 +1093,12 @@
 
    <div class="form-grid" style="margin-bottom:12px;">
     <div>
+     <label for="copiloto-crm-select">Puxar Cliente do CRM (Opcional)</label>
+     <select id="copiloto-crm-select" onchange="copilotoOnSelectCrm()">
+      <option value="">-- Selecionar cliente cadastrado --</option>
+     </select>
+    </div>
+    <div>
      <label for="copiloto-name">Nome do Cliente / Familiar (Opcional)</label>
      <input type="text" id="copiloto-name" placeholder="Ex.: Dona Maria / Sr. João" oninput="copilotoRefreshGreeting()">
     </div>
@@ -4263,6 +4269,11 @@ function renderAll() {
  const prevCalc = calcSel.value;
  calcSel.innerHTML = '<option value="">-- Selecione um cliente --</option>' + state.crm.map(c => `<option value="${c.id}" ${prevCalc===String(c.id)?'selected':''}>${escapeHtml(c.elder)} (${escapeHtml(c.decisor)})</option>`).join('');
  document.getElementById('sig-crm-select').innerHTML = '<option value="">-- Selecione um cliente --</option>' + state.crm.map(c => `<option value="${c.id}">${escapeHtml(c.elder)}</option>`).join('');
+ const copSel = document.getElementById('copiloto-crm-select');
+ if (copSel) {
+  const prevCop = copSel.value;
+  copSel.innerHTML = '<option value="">-- Selecionar cliente cadastrado --</option>' + state.crm.map(c => `<option value="${c.id}" ${prevCop===String(c.id)?'selected':''}>${escapeHtml(c.elder)} (${escapeHtml(c.decisor)})</option>`).join('');
+ }
  document.getElementById('calc-plan-link').innerHTML = '<option value="">Atendimento Avulso (Sem Plano)</option>' + state.plans.filter(p => p.used < p.totalSessions).map(p => `<option value="${p.id}">${escapeHtml(p.elder)} (${p.used}/${p.totalSessions})</option>`).join('');
 
  const tf = document.getElementById('filter-trip-client');
@@ -4296,6 +4307,11 @@ function importJsonBackup(event) {
 }
 function saveStandaloneHtml() {
  document.getElementById('app-embedded-state').textContent = JSON.stringify(state);
+ const apiKeyInp = document.getElementById('copiloto-api-key');
+ const apiKeyBox = document.getElementById('copiloto-key-box');
+ const prevApiKeyVal = apiKeyInp ? apiKeyInp.value : '';
+ if (apiKeyInp) { apiKeyInp.value = ''; apiKeyInp.removeAttribute('value'); }
+ if (apiKeyBox) apiKeyBox.style.display = 'none';
  const a = document.createElement('a');
  a.href = URL.createObjectURL(new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' }));
  a.download = 'index.html';
@@ -4418,14 +4434,17 @@ Pelo WhatsApp (14) 99132-1870.`;
     orcamento: function(saudacao) {
       return `${saudacao} Para eu preparar seu orçamento exato sem compromisso, por favor me informe:\n1. Data e horário desejados;\n2. Endereço de saída e destino (clínica, hospital ou local);\n3. Se o passageiro usa bengala, andador ou cadeira dobrável;\n4. Telefone de um familiar responsável.\n\nAssim já calculo certinho o pacote, pedágios (se houver) e disponibilidade!`;
     },
-    status: function(saudacao) {
-      return `${saudacao} Atualização do acompanhamento Marcos Lisboa (60+):\n✅ Passageiro embarcado com segurança no Onix Activ e trajeto iniciado com tranquilidade.\nQualquer novidade, aviso por aqui!`;
+    status: function(saudacao, ctx) {
+      const pass = ctx?.elder ? `*${ctx.elder}*` : 'Passageiro';
+      return `${saudacao} Atualização do acompanhamento Marcos Lisboa (60+):\n✅ ${pass} embarcado(a) com segurança no Onix Activ e trajeto iniciado com tranquilidade.\nQualquer novidade, aviso por aqui!`;
     },
     acaminho: function(saudacao) {
       return `${saudacao} Passando para avisar que já estou a caminho do endereço combinado no Onix Activ para o embarque.\nAssim que chegar em frente, aviso por aqui!`;
     },
-    entregue: function(saudacao) {
-      return `${saudacao} Atualização Marcos Lisboa (60+):\n🏠 Passageiro entregue de volta na residência com total segurança e tranquilidade.\nAgradeço pela confiança e fico à disposição!`;
+    entregue: function(saudacao, ctx) {
+      const pass = ctx?.elder ? `*${ctx.elder}*` : 'Passageiro';
+      const retLine = ctx?.nextDateFmt ? `\n📅 Próximo retorno anotado para *${ctx.nextDateFmt}*.` : '';
+      return `${saudacao} Atualização Marcos Lisboa (60+):\n🏠 ${pass} entregue de volta na residência com total segurança e tranquilidade.${retLine}\nAgradeço pela confiança e fico à disposição!`;
     },
     unesp: function(saudacao) {
       return `${saudacao} Nas idas para a UNESP (HCFMB Botucatu) ou clínicas, realizamos o acompanhamento completo porta a porta, aguardamos durante toda a consulta/exame e auxiliamos no retorno.\n\nSe precisar passar rapidamente em uma farmácia no caminho de volta, o trajeto regional já inclui um bônus de até 20 km extras para essas paradas rápidas.`;
@@ -4437,6 +4456,35 @@ Pelo WhatsApp (14) 99132-1870.`;
 
   let currentPresetKey = 'pacotes';
   let isCustomAI = false;
+
+  function getSelectedCrmContext() {
+    const selId = document.getElementById('copiloto-crm-select')?.value;
+    if (!selId || typeof state === 'undefined' || !Array.isArray(state.crm)) return null;
+    const c = state.crm.find(x => String(x.id) === String(selId));
+    if (!c) return null;
+    let nextDateFmt = '';
+    if (c.next && /^\d{4}-\d{2}-\d{2}$/.test(c.next)) {
+      const [y, m, d] = c.next.split('-');
+      nextDateFmt = `${d}/${m}/${y}`;
+    }
+    return { elder: c.elder || c.nick || '', decisor: c.decisor || '', nextDateFmt };
+  }
+
+  window.copilotoOnSelectCrm = function() {
+    const selId = document.getElementById('copiloto-crm-select')?.value;
+    if (!selId || typeof state === 'undefined' || !Array.isArray(state.crm)) {
+      copilotoRefreshGreeting();
+      return;
+    }
+    const c = state.crm.find(x => String(x.id) === String(selId));
+    if (!c) return;
+    const nameInp = document.getElementById('copiloto-name');
+    const phoneInp = document.getElementById('copiloto-phone');
+    if (nameInp) nameInp.value = c.decisor || c.elder || '';
+    if (phoneInp) phoneInp.value = c.phone || '';
+    isCustomAI = false;
+    copilotoRefreshGreeting();
+  };
 
   function getSaudacao() {
     const nome = (document.getElementById('copiloto-name')?.value || '').trim();
@@ -4498,9 +4546,9 @@ Pelo WhatsApp (14) 99132-1870.`;
     const btn = document.getElementById('copiloto-ai-btn');
     const ta = document.getElementById('copiloto-preview');
     const nome = (document.getElementById('copiloto-name')?.value || '').trim();
-    const userPrompt = nome
-      ? `Nome do cliente/familiar: ${nome}\nPergunta do cliente: ${question}`
-      : question;
+    const crmCtx = getSelectedCrmContext();
+    const crmLine = crmCtx ? `Passageiro cadastrado: ${crmCtx.elder}${crmCtx.nextDateFmt ? ' | Próximo retorno agendado: ' + crmCtx.nextDateFmt : ''}\n` : '';
+    const userPrompt = (nome ? `Nome do cliente/familiar: ${nome}\n` : '') + crmLine + `Pergunta do cliente: ${question}`;
 
     if (btn) {
       btn.disabled = true;
@@ -4564,7 +4612,7 @@ Pelo WhatsApp (14) 99132-1870.`;
     }
     const fn = COPILOTO_TEMPLATES[key] || COPILOTO_TEMPLATES.pacotes;
     const ta = document.getElementById('copiloto-preview');
-    if (ta) ta.value = fn(getSaudacao());
+    if (ta) ta.value = fn(getSaudacao(), getSelectedCrmContext());
     setFeedback('', false);
   };
 
@@ -4572,7 +4620,7 @@ Pelo WhatsApp (14) 99132-1870.`;
     if (isCustomAI) return;
     const fn = COPILOTO_TEMPLATES[currentPresetKey] || COPILOTO_TEMPLATES.pacotes;
     const ta = document.getElementById('copiloto-preview');
-    if (ta) ta.value = fn(getSaudacao());
+    if (ta) ta.value = fn(getSaudacao(), getSelectedCrmContext());
   };
 
   window.copilotoCopyText = function() {
@@ -4604,12 +4652,14 @@ Pelo WhatsApp (14) 99132-1870.`;
     window.open(url, '_blank');
   };
 
-  document.addEventListener('DOMContentLoaded', function() {
+  function initCopilotoPreview() {
     const ta = document.getElementById('copiloto-preview');
     if (ta && !ta.value) {
-      ta.value = COPILOTO_TEMPLATES.pacotes(getSaudacao());
+      ta.value = COPILOTO_TEMPLATES.pacotes(getSaudacao(), getSelectedCrmContext());
     }
-  });
+  }
+  initCopilotoPreview();
+  document.addEventListener('DOMContentLoaded', initCopilotoPreview);
 })();
 </script>
 
