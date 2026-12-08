@@ -4557,23 +4557,37 @@ Pelo WhatsApp (14) 99132-1870.`;
     setFeedback('🤖 Consultando a apostila no Gemini...', false);
 
     try {
-      const resp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: APOSTILA_SYSTEM_INSTRUCTION }] },
-            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-            generationConfig: { temperature: 0.3, maxOutputTokens: 600 }
-          })
-        }
-      );
+      const candidateModels = ['gemini-3.5-flash-lite', 'gemini-3-flash-preview', 'gemini-2.5-flash-lite'];
+      let data = null;
+      let lastErrMsg = '';
 
-      const data = await resp.json();
-      if (!resp.ok) {
-        const errMsg = data?.error?.message || `Erro HTTP ${resp.status}`;
-        throw new Error(errMsg);
+      for (const modelName of candidateModels) {
+        const resp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: APOSTILA_SYSTEM_INSTRUCTION }] },
+              contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+              generationConfig: { temperature: 0.3, maxOutputTokens: 600 }
+            })
+          }
+        );
+
+        const json = await resp.json();
+        if (resp.ok) {
+          data = json;
+          break;
+        }
+        lastErrMsg = json?.error?.message || `Erro HTTP ${resp.status}`;
+        if (!/no longer available|not found|not supported/i.test(lastErrMsg)) {
+          throw new Error(lastErrMsg);
+        }
+      }
+
+      if (!data) {
+        throw new Error(lastErrMsg || 'Nenhum modelo disponível para esta chave API.');
       }
 
       const reply = (data?.candidates?.[0]?.content?.parts || [])
