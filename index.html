@@ -1141,7 +1141,7 @@
     <button type="button" class="btn btn-sm btn-outline" onclick="copilotoSelectPreset('km20', this)">🛣️ KM, Pedágios e Bônus 20 km</button>
     <button type="button" class="btn btn-sm btn-outline" onclick="copilotoSelectPreset('cidades', this)">📍 Cidades e Modalidades</button>
     <button type="button" class="btn btn-sm btn-outline" onclick="copilotoSelectPreset('seguranca', this)">🚗 Onix Activ &amp; Segurança 60+</button>
-    <button type="button" class="btn btn-sm btn-outline" onclick="copilotoSelectPreset('horarios', this)">🌙 Horário Estendido &amp; 48h</button>
+    <button type="button" class="btn btn-sm btn-outline" onclick="copilotoSelectPreset('horarios', this)">🕒 Horário Seg–Sex (8h–17h)</button>
     <button type="button" class="btn btn-sm btn-outline" onclick="copilotoSelectPreset('pagamento', this)">💳 Pagamento, Link &amp; Fidelidade</button>
     <button type="button" class="btn btn-sm btn-outline" onclick="copilotoSelectPreset('cancelamento', this)">🔄 Cancelamento 24h</button>
     <button type="button" class="btn btn-sm btn-outline" onclick="copilotoSelectPreset('orcamento', this)">📝 Pedir Dados p/ Orçamento</button>
@@ -1535,7 +1535,7 @@
  <div style="overflow-x:auto;margin-bottom:12px;">
  <table class="data-table">
  <thead>
- <tr><th>Percurso</th><th>Praça</th><th>Seg–Sex (R$)</th><th>Sáb/Dom (R$)</th><th>Obs.</th></tr>
+ <tr><th>Percurso</th><th>Praça</th><th>Tarifa Seg–Sex (R$)</th><th>Obs.</th></tr>
  </thead>
  <tbody id="toll-table-body"></tbody>
  </table>
@@ -3386,6 +3386,12 @@ function applyRoutePreset(keepCustomDest = false) {
  const key = document.getElementById('calc-route').value;
  const p = ROUTE_PRESETS[key];
  const dateStr = document.getElementById('calc-trip-date').value || new Date().toISOString().slice(0, 10);
+ if (dateStr) {
+  const dowCheck = new Date(dateStr + 'T12:00:00').getDay();
+  if (dowCheck === 0 || dowCheck === 6) {
+   showToast('⚠️ Aviso: data selecionada cai no fim de semana (atendimento Seg–Sex, 8h às 17h).');
+  }
+ }
  const tollMode = document.getElementById('calc-toll-mode').value;
  const tollInfo = getActiveTollForRoute(key, dateStr, tollMode);
 
@@ -3669,7 +3675,7 @@ function printSignedContract() {
 function openTollTableModal() {
  document.getElementById('toll-table-body').innerHTML = Object.keys(DEFAULT_TOLLS).map(k => {
  const t = state.tolls[k] || DEFAULT_TOLLS[k];
- return `<tr><td><strong>${escapeHtml(t.name)}</strong></td><td><input id="toll-plaza-${k}" value="${escapeHtml(t.plaza)}"></td><td><input type="text" inputmode="decimal" id="toll-wk-${k}" value="${t.weekday}"></td><td><input type="text" inputmode="decimal" id="toll-we-${k}" value="${t.weekend}"></td><td><input id="toll-upd-${k}" value="${escapeHtml(t.updatedAt)}"></td></tr>`;
+ return `<tr><td><strong>${escapeHtml(t.name)}</strong></td><td><input id="toll-plaza-${k}" value="${escapeHtml(t.plaza)}"></td><td><input type="text" inputmode="decimal" id="toll-wk-${k}" value="${t.weekday}"></td><td><input id="toll-upd-${k}" value="${escapeHtml(t.updatedAt)}"></td></tr>`;
  }).join('');
  document.getElementById('toll-modal').classList.add('open');
 }
@@ -3679,7 +3685,7 @@ function saveTollTable() {
  name: DEFAULT_TOLLS[k].name,
  plaza: document.getElementById(`toll-plaza-${k}`).value,
  weekday: parseLocaleNum(document.getElementById(`toll-wk-${k}`).value, 0),
- weekend: parseLocaleNum(document.getElementById(`toll-we-${k}`).value, 0),
+ weekend: parseLocaleNum(document.getElementById(`toll-wk-${k}`).value, 0),
  updatedAt: document.getElementById(`toll-upd-${k}`).value
  };
  });
@@ -3736,6 +3742,18 @@ function saveScheduleFromModal() {
  const end = document.getElementById('sc-end').value;
  const route = document.getElementById('sc-route').value;
  const destAddr = document.getElementById('sc-dest-addr').value.trim() || ROUTE_PRESETS[route].destMaps;
+
+ if (date) {
+  const dow = new Date(date + 'T12:00:00').getDay();
+  if (dow === 0 || dow === 6) {
+   showToast('⚠️ Atendimento apenas de segunda a sexta-feira (8h às 17h). Escolha um dia útil.');
+   return;
+  }
+ }
+ if (start < '08:00' || end > '17:00') {
+  showToast('⚠️ Horário de atendimento: segunda a sexta, das 08:00 às 17:00.');
+  return;
+ }
 
  const conflict = state.schedule.find(s => s.id !== editId && s.date === date && start < s.end && end > s.start);
  const warnEl = document.getElementById('sc-conflict-warn');
@@ -4382,8 +4400,8 @@ As horas são contadas a partir da saída até a entrega do passageiro de volta 
 Considera o trajeto completo porta a porta (ida e volta a partir de Conchas), além dos pedágios vigentes da rota, quando houver.
 Viagens regionais incluem um bônus de até 20 km extras para imprevistos ou paradas rápidas no caminho (como farmácia); desvios maiores têm cobrança por km excedente.
 
-5. Horários e adicional fora do horário comercial:
-Atendimento flexível mediante agendamento. Saídas ou retornos antes das 8h ou após as 18h, além de fins de semana e feriados, possuem adicional informado previamente no orçamento.
+5. Dias e horários de atendimento:
+Atendimento de segunda a sexta-feira, das 8h às 17h, mediante agendamento prévio. Não realizamos atendimentos aos sábados e domingos (finais de semana).
 
 6. Antecedência:
 Recomendamos agendar com pelo menos 48 horas de antecedência. Pedidos de última hora podem ser consultados pelo WhatsApp conforme disponibilidade.
@@ -4423,7 +4441,7 @@ Pelo WhatsApp (14) 99132-1870.`;
       return `${saudacao} O transporte e acompanhamento porta a porta é feito no Chevrolet Onix Activ (confortável, climatizado e com acesso facilitado).\n\nO veículo passa por checklist pré-viagem e conta com kit básico de primeiros socorros (apenas itens externos, sem medicação), suporte para bengala, andador ou cadeira dobrável, além de condutor capacitado em Primeiros Socorros, RCP e DEA.\n\nImportante: oferecemos transporte e acompanhamento humanizado — não substituímos ambulância ou serviços médicos/enfermagem. Um familiar pode acompanhar no carro se desejar.`;
     },
     horarios: function(saudacao) {
-      return `${saudacao} Nosso atendimento é flexível mediante agendamento. Saídas ou retornos antes das 8h ou após as 18h, além de fins de semana e feriados, possuem adicional informado previamente no orçamento.\n\nRecomendamos agendar com pelo menos 48 horas de antecedência, mas pedidos de última hora também podem ser consultados conforme disponibilidade.`;
+      return `${saudacao} Nosso atendimento funciona de segunda a sexta-feira, das 8h às 17h, mediante agendamento prévio (não atendemos aos sábados e domingos).\n\nRecomendamos agendar com pelo menos 48 horas de antecedência para garantirmos o melhor horário para vocês.`;
     },
     pagamento: function(saudacao) {
       return `${saudacao} Trabalhamos com formalização via Termo de Autorização/Contrato e emissão de Recibo MEI.\n\nO pagamento é feito em duas etapas: 50% de sinal na confirmação do agendamento (para reservar a data) e 50% na entrega do passageiro de volta à residência.\n\nAceitamos Pix, dinheiro ou link de pagamento (cartão de débito/crédito via Mercado Pago). Para rotinas frequentes, também temos Planos Mensais/Anuais de Fidelidade.`;
