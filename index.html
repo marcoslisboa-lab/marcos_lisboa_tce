@@ -3438,10 +3438,29 @@ function onSelectCrmForCalc() {
  crossCard.innerHTML = `<strong>✨ Conforto &amp; Saúde – ${escapeHtml(c.nick)}:</strong> Música: ${escapeHtml(c.music || '-')} | AC: ${escapeHtml(c.ac || '-')} | Mobilidade: ${escapeHtml(c.mob || '-')} | <span style="color:var(--red-700);">SOS: ${escapeHtml(c.meds || 'OK')}</span>`;
 }
 
+function sanitizeAddressForMaps(rawAddr, fallbackCity = 'Botucatu - SP') {
+ if (!rawAddr) return fallbackCity;
+ let cleaned = String(rawAddr)
+ .replace(/\([^)]*\)/g, ' ')
+ .replace(/\bCEP[:\s]*\d{2}\.?\d{3}-?\d{3}\b/gi, ' ')
+ .replace(/\b\d{5}-?\d{3}\b/g, ' ')
+ .replace(/\s*[—–-]+\s*/g, ', ')
+ .replace(/\s+,/g, ',')
+ .replace(/,\s*,+/g, ',')
+ .replace(/\s{2,}/g, ' ')
+ .replace(/^[\s,]+|[\s,]+$/g, '')
+ .trim();
+ if (!cleaned) return fallbackCity;
+ if (!/\b(conchas|botucatu|laranjal|tiet[eê]|cerquilho|tatu[ií]|s[aã]o manuel|bauru|sp|s[aã]o paulo)\b/i.test(cleaned)) {
+  cleaned = `${cleaned}, ${fallbackCity}`;
+ }
+ return cleaned;
+}
+
 function openMapsDirections(origin, destination) {
- const orig = encodeURIComponent(origin || 'Conchas, SP');
- const dest = encodeURIComponent(destination || 'Botucatu, SP');
- window.open(`https://www.google.com/maps/dir/?api=1&origin=${orig}&destination=${dest}&travelmode=driving`, '_blank');
+ const cleanOrig = sanitizeAddressForMaps(origin || 'Conchas, SP', 'Conchas - SP');
+ const cleanDest = sanitizeAddressForMaps(destination || 'Botucatu - SP', 'Botucatu - SP');
+ window.open(`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(cleanOrig)}&destination=${encodeURIComponent(cleanDest)}&travelmode=driving`, '_blank');
 }
 function openMapsRoute() {
  const place = document.getElementById('calc-dest-place').value.trim();
@@ -3743,7 +3762,11 @@ function saveScheduleFromModal() {
    return;
   }
  }
- if (start < '08:00' || end > '17:00') {
+ const sParts = (start || '00:00').split(':').map(Number);
+ const eParts = (end || '00:00').split(':').map(Number);
+ const sMins = (sParts[0] || 0) * 60 + (sParts[1] || 0);
+ const eMins = (eParts[0] || 0) * 60 + (eParts[1] || 0);
+ if (sMins < 480 || eMins > 1020 || eMins <= sMins) {
   showToast('⚠️ Horário de atendimento: segunda a sexta, das 08:00 às 17:00.');
   return;
  }
