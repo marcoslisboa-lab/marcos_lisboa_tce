@@ -1065,15 +1065,15 @@
  </div>
  </div>
  </div>
-/* DYNAMIC ADDRESS GEOCODING & REAL ROAD ROUTING (BLINDADO P/ INTERIOR SP) */
+/* DYNAMIC ADDRESS GEOCODING & REAL ROAD ROUTING (IGNORA CEP E SINCRONIZA COM MAPS) */
 function cleanAddressForMapsAndSearch(rawStr) {
  if (!rawStr) return '';
- let s = rawStr.trim();
- // Remove conteúdo entre parênteses (ex: "(CEP 18600-1...)" ou "(Dr Walmar)")
+ let s = String(rawStr).trim();
+ // 1. Remove qualquer conteúdo entre parênteses (ex: "(CEP 18600-1...)" ou "(Dr Walmar)")
  s = s.replace(/\([^)]*\)/g, ' ');
- // Remove CEP
- s = s.replace(/\bCEP[:\s]*\d{5}-?\d{3}\b/gi, ' ').replace(/\b\d{5}-\d{3}\b/g, ' ');
- // Se tiver prefixo de nome de médico/clínica antes de Rua/Av/Praça/Rodovia, mantém a partir do logradouro
+ // 2. Remove completamente qualquer CEP (com ou sem ponto/traço, completo ou incompleto)
+ s = s.replace(/\bCEP[:\s]*[\d.\-\/]+/gi, ' ').replace(/\b\d{2}\.?\d{3}-?\d{3}\b/g, ' ');
+ // 3. Se houver nome de clínica/médico antes de Rua/Av/Praça/Rodovia, corta e pega só o logradouro
  const streetKeywords = /(rua|r\.|av\.|avenida|praça|praca|alameda|rodovia|estrada|travessa|distrito)\s+/i;
  const match = s.match(streetKeywords);
  if (match && match.index > 0) {
@@ -1084,26 +1084,33 @@ function cleanAddressForMapsAndSearch(rawStr) {
  s = parts.slice(1).join(', ');
  }
  }
- return s.replace(/\s*-\s*SP\b/gi, ', SP').replace(/\s+/g, ' ').replace(/^[,;\-\s]+|[,;\-\s]+$/g, '').trim();
+ // 4. Normaliza separadores e remove sobras
+ return s
+ .replace(/\s*-\s*SP\b/gi, ', SP')
+ .replace(/\s+-\s+/g, ', ')
+ .replace(/\s+/g, ' ')
+ .replace(/^[,;\-\s]+|[,;\-\s]+$/g, '')
+ .trim();
 }
 
 function isInsideRegionalSpBounds(lat, lon) {
- // Limites seguros do Interior de SP (evita homônimos em MG/PR/outros estados)
  return lat >= -24.5 && lat <= -20.5 && lon >= -51.5 && lon <= -46.5;
 }
 
 async function geocodeAddress(query) {
  const cleaned = cleanAddressForMapsAndSearch(query);
  if (!cleaned) return null;
- // Sem fallback genérico de cidade para nunca gerar KM falso
- const candidates = [
- `${cleaned}, Brasil`,
- cleaned.replace(/,\s*\d+\b/, '') + ', Brasil'
- ];
 
- for (const q of [...new Set(candidates)]) {
+ // Busca estritamente por Logradouro + Cidade (sem CEP)
+ const noNumber = cleaned.replace(/,\s*\d+\b/, '').trim();
+ const candidates = [...new Set([
+ `${cleaned}, Brasil`,
+ `${noNumber}, Brasil`
+ ].filter(Boolean))];
+
+ for (const q of candidates) {
  try {
- const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=-22.95&lon=-48.25&limit=3`;
+ const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=-22.95&lon=-48.25&limit=5`;
  const pRes = await fetch(photonUrl);
  const pData = await pRes.json();
  if (pData && Array.isArray(pData.features)) {
@@ -1119,9 +1126,9 @@ async function geocodeAddress(query) {
  } catch (e) {}
  }
 
- for (const q of [...new Set(candidates)]) {
+ for (const q of candidates) {
  try {
- const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=3&countrycodes=br&viewbox=-51.5,-20.5,-46.5,-24.5&bounded=1&q=${encodeURIComponent(q)}`;
+ const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=br&viewbox=-51.5,-20.5,-46.5,-24.5&bounded=1&q=${encodeURIComponent(q)}`;
  const nRes = await fetch(nomUrl, { headers: { 'Accept-Language': 'pt-BR' } });
  const nData = await nRes.json();
  if (Array.isArray(nData)) {
@@ -1152,12 +1159,89 @@ function openWazeRoute() {
  openExternalUrlReliable(`https://waze.com/ul?q=${fullDest}&navigate=yes`);
 }
 
+function syncManualOneWayKmFromMaps(oneWayVal) {
+ const oneWay = parseLocaleNum(oneWayVal, 0);
+ if (oneWay <= 0) return;
+ const mode = document.getElementById('calc-toll-mode').value;
+ const totalKm = mode === 'so_ida' ? oneWay : Number((oneWay * 2).toFixed(1));
+ document.getElementById('calc-km-total').value = totalKm;
+ const startOdo = parseLocaleNum(document.getElementById('calc-km-start').value, state.odometer);
+ document.getElementById('calc-km-end').value = Math.round(startOdo + totalKm);
+ recalcQuote();
+ renderStopwatchDisplay();
+ showToast(`Sincronizado com Maps: ${oneWay.toFixed(1)} km/trecho → ${totalKm.toFixed(1)} km total!`);
+}
+
 async function calculateAddressDistance(silent = false) {
  const origRaw = document.getElementById('calc-origin').value.trim();
  const destRaw = document.getElementById('calc-dest-maps').value.trim();
  const placeName = document.getElementById('calc-dest-place').value.trim();
  const mode = document.getElementById('calc-toll-mode').value;
  const statusEl = document.getElementById('addr-calc-status');
+
+ if (!origRaw || !destRaw) {
+ if (!silent) showToast('Preencha o endereço de origem e o endereço de destino.');
+ return;
+ }
+
+ const origClean = cleanAddressForMapsAndSearch(origRaw);
+ const destClean = cleanAddressForMapsAndSearch(destRaw);
+ statusEl.innerHTML = `⏳ Buscando rota limpa: <em>${escapeHtml(origClean)}</em> → <em>${escapeHtml(destClean)}</em>...`;
+
+ try {
+ const p1 = await geocodeAddress(origClean);
+ const p2 = await geocodeAddress(destClean);
+ if (!p1 || !p2) {
+ statusEl.innerHTML = `⚠️ <strong>Rua não localizada no mapa automático.</strong> Abra o Google Maps e digite o KM de 1 trecho abaixo para sincronizar:<br>
+ <div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap;">
+ <input type="text" inputmode="decimal" placeholder="KM de 1 trecho no Maps (ex: 60,5)" style="width:210px;min-height:36px;padding:5px 9px;" onchange="syncManualOneWayKmFromMaps(this.value)">
+ <button type="button" class="btn btn-sm btn-navy" style="min-height:36px;padding:5px 10px;" onclick="openMapsRoute()">🗺️ Ver no Maps</button>
+ </div>`;
+ return;
+ }
+ const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${p1.lon},${p1.lat};${p2.lon},${p2.lat}?overview=false`;
+ const rRes = await fetch(osrmUrl);
+ const rData = await rRes.json();
+ if (rData && rData.routes && rData.routes.length > 0) {
+ const oneWayKm = Number((rData.routes[0].distance / 1000).toFixed(1));
+ const totalKm = mode === 'so_ida' ? oneWayKm : Number((oneWayKm * 2).toFixed(1));
+
+ document.getElementById('calc-km-total').value = totalKm;
+ const startOdo = parseLocaleNum(document.getElementById('calc-km-start').value, state.odometer);
+ document.getElementById('calc-km-end').value = Math.round(startOdo + totalKm);
+ const destLabel = placeName ? `${placeName} (${destClean})` : destClean;
+ document.getElementById('calc-locations').value = `${origClean} -> ${destLabel} -> Retorno`;
+
+ statusEl.innerHTML = `✅ <strong>Estimativa Mapa Aberto:</strong> ${oneWayKm.toFixed(1)} km (trecho) → <strong>${totalKm.toFixed(1)} km</strong> (${mode === 'so_ida' ? 'Somente Ida' : 'Ida e Volta'}).
+ <div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap;">
+ <span style="font-size:0.71rem;color:var(--slate-700);">Deu diferença no Google Maps? Digite o KM de 1 trecho do Maps:</span>
+ <input type="text" inputmode="decimal" value="${oneWayKm.toFixed(1)}" style="width:95px;min-height:34px;padding:4px 8px;" onchange="syncManualOneWayKmFromMaps(this.value)">
+ </div>`;
+
+ recalcQuote();
+ renderStopwatchDisplay();
+ saveCurrentDestinationToCatalog(true);
+ if (!silent) showToast(`Rota calculada: ${totalKm.toFixed(1)} km!`);
+ } else {
+ statusEl.innerHTML = '⚠️ Não foi possível traçar rota automática. Confira no botão <strong>Google Maps</strong> acima.';
+ }
+ } catch (e) {
+ statusEl.innerHTML = '⚠️ Sem conexão para cálculo automático. Confira no botão <strong>Google Maps</strong> acima.';
+ }
+}
+
+function openMapsDirections(origin, destination) {
+ const origClean = cleanAddressForMapsAndSearch(origin) || 'Conchas, SP';
+ const destClean = cleanAddressForMapsAndSearch(destination) || 'Botucatu, SP';
+ const url = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origClean)}&destination=${encodeURIComponent(destClean)}&travelmode=driving`;
+ openExternalUrlReliable(url);
+}
+
+function openMapsRoute() {
+ const orig = document.getElementById('calc-origin').value.trim();
+ const dest = document.getElementById('calc-dest-maps').value.trim();
+ openMapsDirections(orig, dest);
+}
 
  if (!origRaw || !destRaw) {
  if (!silent) showToast('Preencha o endereço de origem e o endereço de destino.');
