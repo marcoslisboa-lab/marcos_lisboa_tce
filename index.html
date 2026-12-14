@@ -51,14 +51,14 @@
  .sos-btn { background: linear-gradient(135deg, #ef4444, var(--red-600)); color: var(--white); border: 1.5px solid #fecaca; padding: 8px 14px; border-radius: 11px; font-weight: 800; font-size: 0.8rem; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; box-shadow: 0 4px 12px rgba(220, 38, 38, 0.42); min-height: 42px; transition: transform 0.12s ease; }
  .sos-btn:active { transform: scale(0.96); }
 
- /* Desktop & Tablet Top Nav (Faixa única com rolagem suave) */
+ /* Desktop & Tablet Top Nav */
  nav.desktop-nav { max-width: 1180px; margin: 12px auto 0; display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 2px; scrollbar-width: none; }
  nav.desktop-nav::-webkit-scrollbar { display: none; }
  .tab-btn { background: rgba(255, 255, 255, 0.08); color: #cbd5e1; border: 1px solid rgba(255, 255, 255, 0.08); padding: 8px 13px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.18s ease; }
  .tab-btn:hover { background: rgba(255, 255, 255, 0.18); color: var(--white); }
  .tab-btn.active { background: var(--emerald-600); color: var(--white); border-color: var(--emerald-500); box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35); }
 
- /* Bottom Navigation Bar (Zona do Polegar - Mobile) */
+ /* Bottom Navigation Bar */
  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(15, 35, 66, 0.96); backdrop-filter: blur(12px); border-top: 1px solid rgba(255, 255, 255, 0.12); display: flex; justify-content: space-around; align-items: center; padding: 6px 6px env(safe-area-inset-bottom, 10px); z-index: 50; box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.18); }
  .bnav-btn { background: transparent; border: none; color: #94a3b8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 0.69rem; font-weight: 700; padding: 6px 10px; border-radius: 12px; cursor: pointer; min-width: 60px; min-height: 50px; transition: all 0.16s ease; }
  .bnav-btn span.ico { font-size: 1.22rem; line-height: 1; }
@@ -104,7 +104,7 @@
  .shift-card .tag { background: var(--emerald-500); color: #fff; font-size: 0.69rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; display: inline-block; margin-bottom: 8px; }
  .shift-card .btn-outline { background: rgba(255, 255, 255, 0.14); color: var(--white); border-color: rgba(255, 255, 255, 0.25); }
 
- /* Forms & Touch-Friendly Buttons (min 44px) */
+ /* Forms & Touch-Friendly Buttons */
  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 12px; }
  label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--slate-700); margin-bottom: 5px; }
  input, select, textarea { width: 100%; padding: 10px 12px; border: 1.5px solid var(--slate-200); border-radius: 11px; font-size: 0.9rem; background: var(--white); color: var(--slate-900); min-height: 44px; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
@@ -123,7 +123,6 @@
  .btn-red { background: var(--red-600); color: var(--white); }
  .btn-full { width: 100%; }
 
- /* Grades Organizadas para Ações */
  .action-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
  .action-grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; margin-top: 8px; }
 
@@ -133,6 +132,8 @@
  .badge-amber { background: var(--amber-100); color: var(--amber-600); }
  .badge-red { background: var(--red-100); color: var(--red-700); }
  .badge-navy { background: #dbeafe; color: var(--navy-800); }
+ .pill-clickable { cursor: pointer; user-select: none; border: 1px solid rgba(15, 23, 42, 0.12); transition: transform 0.1s ease; }
+ .pill-clickable:active { transform: scale(0.95); }
  .progress-wrap { background: var(--slate-200); border-radius: 999px; height: 10px; overflow: hidden; margin: 8px 0; }
  .progress-fill { background: linear-gradient(90deg, var(--emerald-600), var(--emerald-500)); height: 100%; border-radius: 999px; transition: width 0.35s ease; }
 
@@ -379,7 +380,7 @@
  <section id="tab-agenda" class="tab-panel">
  <div class="card">
  <h2>
- <span>🗓️ Agenda Semanal (Seg–Sex • 8h às 17h)</span>
+ <span>🗓️ Agenda Semanal &amp; Retornos Agendados</span>
  <button class="btn btn-primary btn-sm" onclick="openScheduleModal()">+ Agendar</button>
  </h2>
  <div class="form-grid" style="margin-bottom:8px;">
@@ -395,7 +396,7 @@
  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
  <div>
  <span style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:var(--navy-800);">🛡️ Check-in &amp; Autorização Pré-Embarque</span>
- <div id="auth-trip-status-text" style="font-size:0.82rem;font-weight:700;color:var(--slate-700);">Valide os 3 itens ou peça autorização rápida no WhatsApp</div>
+ <div id="auth-trip-status-text" style="font-size:0.82rem;font-weight:700;color:var(--slate-700);">Toque nas pílulas abaixo para alternar o status ou peça aceite no WhatsApp</div>
  </div>
  <div class="btn-row" style="margin-top:0;">
  <button class="btn btn-sm btn-outline" onclick="requestWhatsAppAuth()">📲 Pedir WhatsApp</button>
@@ -404,9 +405,9 @@
  </div>
  </div>
  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
- <span id="pill-auth-pay" class="badge badge-amber">1. Sinal 50%: Pendente</span>
- <span id="pill-auth-term" class="badge badge-amber">2. Autorização: Pendente</span>
- <span id="pill-auth-chk" class="badge badge-amber">3. Checklist: Pendente</span>
+ <span id="pill-auth-pay" class="badge badge-amber pill-clickable" title="Toque para alternar status do Sinal 50%" onclick="cycleTripPayStatus()">1. Sinal 50%: Pendente ↻</span>
+ <span id="pill-auth-term" class="badge badge-amber pill-clickable" title="Toque para abrir Contrato ou Aceite" onclick="openWhatsAppAuthModal()">2. Autorização: Pendente</span>
+ <span id="pill-auth-chk" class="badge badge-amber pill-clickable" title="Ir para o Checklist" onclick="switchTab('dashboard')">3. Checklist: Pendente</span>
  </div>
  </div>
 
@@ -504,7 +505,7 @@
  <div class="form-grid">
  <div>
  <label>Endereço de Origem (Partida)</label>
- <input type="text" id="calc-origin" value="Centro, Conchas - SP">
+ <input type="text" id="calc-origin" value="Centro, Conchas - SP" onchange="calculateAddressDistance(true)">
  </div>
  <div>
  <label>Escolher Destino Salvo</label>
@@ -520,7 +521,7 @@
  </div>
  <div>
  <label>Endereço Oficial de Destino</label>
- <input type="text" id="calc-dest-maps" value="Distrito de Rubião Júnior, Botucatu - SP" placeholder="Ex: Distrito de Rubião Júnior, Botucatu - SP">
+ <input type="text" id="calc-dest-maps" value="Distrito de Rubião Júnior, Botucatu - SP" placeholder="Ex: Distrito de Rubião Júnior, Botucatu - SP" onchange="calculateAddressDistance(true)">
  </div>
  </div>
  <div class="form-grid">
@@ -620,8 +621,8 @@
  <div>
  <label>Status Financeiro (50% / 50%)</label>
  <select id="calc-pay-status" onchange="updateAuthGateUI()">
+ <option value="aguardando_sinal" selected>Aguardando Sinal (0%)</option>
  <option value="50_pago">50% Sinal Pago (Falta 50%)</option>
- <option value="aguardando_sinal">Aguardando Sinal (0%)</option>
  <option value="quitado">100% Quitado / Plano</option>
  </select>
  </div>
@@ -1338,8 +1339,11 @@
  </div>
  <div class="form-grid" style="margin-bottom:10px;">
  <div>
- <label>📅 Data do Próximo Retorno (Opcional — já atualiza o CRM)</label>
- <input type="date" id="deliv-next-return">
+ <label>📅 Data do Próximo Retorno (Já cria na Agenda)</label>
+ <div style="display:flex;gap:6px;">
+ <input type="date" id="deliv-next-return" style="flex:1;">
+ <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('deliv-next-return').value=''">✕ Limpar</button>
+ </div>
  </div>
  </div>
  <div class="item-box" style="background:#ecfdf5;border-color:#10b981;font-size:0.82rem;">
@@ -1446,7 +1450,7 @@
  </div>
 </div>
 
-<!-- MODAL: CARTÃO DE VISITAS DIGITAL (PRÉVIA & ENVIO WHATSAPP) -->
+<!-- MODAL: CARTÃO DE VISITAS DIGITAL -->
 <div id="business-card-modal" class="modal-backdrop">
  <div class="modal-card" style="max-width:560px;">
  <div class="modal-header">
@@ -1659,17 +1663,17 @@
  </div>
  <div>
  <label>Data</label>
- <input type="date" id="sc-date">
+ <input type="date" id="sc-date" onchange="resetSchedWarn()">
  </div>
  </div>
  <div class="form-grid">
  <div>
  <label>Início</label>
- <input type="time" id="sc-start" value="08:00" onchange="document.getElementById('sc-conflict-warn').style.display='none'">
+ <input type="time" id="sc-start" value="08:00" onchange="resetSchedWarn()">
  </div>
  <div>
  <label>Término Previsto</label>
- <input type="time" id="sc-end" value="12:00" onchange="document.getElementById('sc-conflict-warn').style.display='none'">
+ <input type="time" id="sc-end" value="12:00" onchange="resetSchedWarn()">
  </div>
  </div>
  <div class="form-grid">
@@ -1691,8 +1695,8 @@
  <input type="text" id="sc-dest-addr" placeholder="Ex: Rua Amando de Barros, 1020, Botucatu - SP">
  </div>
  </div>
- <div id="sc-conflict-warn" style="display:none;background:var(--red-100);color:var(--red-700);padding:10px;border-radius:8px;font-size:0.78rem;font-weight:700;margin-bottom:10px;"></div>
- <button class="btn btn-primary btn-full" onclick="saveScheduleFromModal()">Confirmar na Agenda</button>
+ <div id="sc-conflict-warn" style="display:none;background:var(--amber-100);color:#92400e;border:1px solid var(--amber-600);padding:10px;border-radius:10px;font-size:0.79rem;font-weight:700;margin-bottom:10px;"></div>
+ <button class="btn btn-primary btn-full" onclick="saveScheduleFromModal()">💾 Confirmar na Agenda</button>
  </div>
 </div>
 
@@ -1832,7 +1836,13 @@
  <div><label>Alergias / Medicações (SOS)</label><input type="text" id="m-meds" placeholder="Ex: Hipertenso (Losartana)"></div>
  <div><label>Endereço Residencial Habitual (Origem)</label><input type="text" id="m-addr" placeholder="Rua São Paulo, 234, Centro, Conchas - SP"></div>
  <div><label>Destino Médico Habitual</label><input type="text" id="m-doc" placeholder="Rua Amando de Barros, 1020, Botucatu - SP"></div>
- <div><label>Data Próximo Retorno</label><input type="date" id="m-next"></div>
+ <div>
+ <label>Data Próximo Retorno (Agenda Automática)</label>
+ <div style="display:flex;gap:6px;">
+ <input type="date" id="m-next" style="flex:1;">
+ <button type="button" class="btn btn-sm btn-outline" style="color:var(--red-600);" title="Cancelar Data de Retorno" onclick="document.getElementById('m-next').value=''; showToast('Data de retorno limpa. Clique em Salvar Ficha para confirmar.');">✕ Cancelar</button>
+ </div>
+ </div>
  </div>
  <button type="button" class="btn btn-primary btn-full" onclick="saveCrmFromModal()">💾 Salvar Ficha no CRM</button>
  </div>
@@ -2047,7 +2057,7 @@ function showToast(msg) {
  box.textContent = msg;
  box.style.display = 'block';
  clearTimeout(box._timer);
- box._timer = setTimeout(() => { box.style.display = 'none'; }, 3800);
+ box._timer = setTimeout(() => { box.style.display = 'none'; }, 4000);
 }
 
 function normalizeState(parsed) {
@@ -2136,6 +2146,53 @@ function persistState(markUnsaved = true, pushCloud = true) {
  }
  if (pushCloud) pushToCloudIfConfigured();
  renderAll();
+}
+
+/* SINCRONIZAÇÃO AUTOMÁTICA: DATA DE RETORNO <-> AGENDA */
+function guessRouteFromAddress(addrStr) {
+ const lower = (addrStr || '').toLowerCase();
+ if (lower.includes('botucatu')) return 'botucatu';
+ if (lower.includes('conchas')) return 'conchas';
+ if (lower.includes('laranjal')) return 'laranjal';
+ if (lower.includes('tietê') || lower.includes('tiete')) return 'tiete';
+ if (lower.includes('cerquilho')) return 'cerquilho';
+ if (lower.includes('tatuí') || lower.includes('tatui')) return 'tatui';
+ if (lower.includes('manuel')) return 'saomanuel';
+ if (lower.includes('bauru')) return 'bauru';
+ return 'botucatu';
+}
+
+function syncReturnDateWithSchedule(client, nextDate) {
+ if (!client) return;
+ state.schedule = state.schedule.filter(s => !(String(s.crmId) === String(client.id) && s.isReturnAuto));
+ if (nextDate) {
+ const routeGuess = guessRouteFromAddress(client.doc || '');
+ state.schedule.push({
+ id: Date.now() + Math.floor(Math.random() * 999),
+ crmId: client.id,
+ elder: client.elder,
+ decisor: client.decisor,
+ phone: client.phone,
+ date: nextDate,
+ start: '09:00',
+ end: '13:00',
+ route: routeGuess,
+ originAddr: client.addr || 'Conchas - SP',
+ destAddr: client.doc || 'Retorno Médico',
+ confirmed: false,
+ isReturnAuto: true
+ });
+ state.schedule.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+ }
+}
+
+function clearClientReturnDate(clientId) {
+ const c = state.crm.find(x => String(x.id) === String(clientId));
+ if (!c) return;
+ c.next = '';
+ syncReturnDateWithSchedule(c, '');
+ persistState(true, true);
+ showToast(`Retorno de ${c.nick || c.elder} cancelado e removido da Agenda!`);
 }
 
 /* MONTH FILTER HELPERS */
@@ -2229,8 +2286,9 @@ function markDeliverySentOnTrip() {
  trip.deliveryNote = note;
  changed = true;
  }
- if (client && nextRet) {
+ if (client && client.next !== nextRet) {
  client.next = nextRet;
+ syncReturnDateWithSchedule(client, nextRet);
  changed = true;
  }
  if (changed) persistState(true, true);
@@ -3053,7 +3111,7 @@ async function toggleFloatingPip() {
  }
 }
 
-/* DYNAMIC ADDRESS GEOCODING & REAL ROAD ROUTING */
+/* DYNAMIC ADDRESS GEOCODING & REAL ROAD ROUTING (COM FALLBACK EM 3 NÍVEIS) */
 function cleanStreetAddressForGeocoder(rawStr) {
  if (!rawStr) return '';
  let s = rawStr.trim();
@@ -3068,10 +3126,20 @@ function cleanStreetAddressForGeocoder(rawStr) {
  return s.replace(/\s+/g, ' ').trim();
 }
 
+function extractCityFallback(rawStr) {
+ if (!rawStr) return '';
+ const parts = rawStr.split(',').map(p => p.trim()).filter(Boolean);
+ if (parts.length >= 2) {
+ return parts.slice(-2).join(', ');
+ }
+ return rawStr.trim();
+}
+
 async function geocodeAddress(query) {
  const raw = (query || '').trim();
  const cleaned = cleanStreetAddressForGeocoder(raw);
- const candidates = raw.toLowerCase() !== cleaned.toLowerCase() ? [raw, cleaned] : [cleaned];
+ const cityFallback = extractCityFallback(cleaned);
+ const candidates = [...new Set([raw, cleaned, cityFallback].filter(Boolean))];
 
  for (const q of candidates) {
  try {
@@ -3080,7 +3148,7 @@ async function geocodeAddress(query) {
  const pData = await pRes.json();
  if (pData && pData.features && pData.features.length > 0) {
  const coords = pData.features[0].geometry.coordinates;
- return { lat: coords[1], lon: coords[0], display: pData.features[0].properties.name || q };
+ return { lat: coords[1], lon: coords[0], display: pData.features[0].properties.name || q, approximate: q === cityFallback && q !== cleaned };
  }
  } catch (e) {}
  }
@@ -3091,7 +3159,7 @@ async function geocodeAddress(query) {
  const nRes = await fetch(nomUrl, { headers: { 'Accept-Language': 'pt-BR' } });
  const nData = await nRes.json();
  if (nData && nData.length > 0) {
- return { lat: parseFloat(nData[0].lat), lon: parseFloat(nData[0].lon), display: nData[0].display_name };
+ return { lat: parseFloat(nData[0].lat), lon: parseFloat(nData[0].lon), display: nData[0].display_name, approximate: q === cityFallback && q !== cleaned };
  }
  } catch (e) {}
  }
@@ -3122,7 +3190,7 @@ async function calculateAddressDistance(silent = false) {
  const p1 = await geocodeAddress(orig);
  const p2 = await geocodeAddress(placeName ? `${placeName}, ${dest}` : dest);
  if (!p1 || !p2) {
- statusEl.innerHTML = '⚠️ Endereço não localizado automaticamente. Confira a distância exata no Google Maps ou Waze acima.';
+ statusEl.innerHTML = '⚠️ Endereço não localizado automaticamente. Confira a distância exata no Google Maps ou Waze acima e digite o KM.';
  return;
  }
  const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${p1.lon},${p1.lat};${p2.lon},${p2.lat}?overview=false`;
@@ -3137,7 +3205,8 @@ async function calculateAddressDistance(silent = false) {
  document.getElementById('calc-km-end').value = Math.round(startOdo + totalKm);
  const destLabel = placeName ? `${placeName} (${dest})` : dest;
  document.getElementById('calc-locations').value = `${orig} -> ${destLabel} -> Retorno`;
- statusEl.innerHTML = `✅ <strong>Rota Calculada:</strong> ${oneWayKm.toFixed(1)} km (trecho) → <strong>${totalKm.toFixed(1)} km</strong> (${mode === 'so_ida' ? 'Somente Ida' : 'Ida e Volta'}).`;
+ const approxTag = (p1.approximate || p2.approximate) ? ' (aproximado por bairro/cidade)' : '';
+ statusEl.innerHTML = `✅ <strong>Rota Calculada${approxTag}:</strong> ${oneWayKm.toFixed(1)} km (trecho) → <strong>${totalKm.toFixed(1)} km</strong> (${mode === 'so_ida' ? 'Somente Ida' : 'Ida e Volta'}).`;
  recalcQuote();
  renderStopwatchDisplay();
  saveCurrentDestinationToCatalog(true);
@@ -3217,15 +3286,7 @@ function onSelectSavedDestination() {
  document.getElementById('calc-dest-place').value = '';
  document.getElementById('calc-dest-maps').value = val;
  }
- const lower = val.toLowerCase();
- if (lower.includes('botucatu')) document.getElementById('calc-route').value = 'botucatu';
- else if (lower.includes('conchas')) document.getElementById('calc-route').value = 'conchas';
- else if (lower.includes('laranjal')) document.getElementById('calc-route').value = 'laranjal';
- else if (lower.includes('tietê') || lower.includes('tiete')) document.getElementById('calc-route').value = 'tiete';
- else if (lower.includes('cerquilho')) document.getElementById('calc-route').value = 'cerquilho';
- else if (lower.includes('tatuí') || lower.includes('tatui')) document.getElementById('calc-route').value = 'tatui';
- else if (lower.includes('manuel')) document.getElementById('calc-route').value = 'saomanuel';
- else if (lower.includes('bauru')) document.getElementById('calc-route').value = 'bauru';
+ document.getElementById('calc-route').value = guessRouteFromAddress(val);
  applyRoutePreset(true);
  calculateAddressDistance(true);
 }
@@ -3472,7 +3533,7 @@ function applyRoutePreset(keepCustomDest = false) {
  if (dateStr) {
  const dowCheck = new Date(dateStr + 'T12:00:00').getDay();
  if (dowCheck === 0 || dowCheck === 6) {
- showToast('⚠️ Aviso: data selecionada cai no fim de semana (atendimento Seg–Sex, 8h às 17h).');
+ showToast('⚠️ Aviso: data selecionada cai no fim de semana (atendimento padrão Seg–Sex, 8h às 17h).');
  }
  }
  const tollMode = document.getElementById('calc-toll-mode').value;
@@ -3537,6 +3598,7 @@ function openMapsRoute() {
  const place = document.getElementById('calc-dest-place').value.trim();
  const addr = document.getElementById('calc-dest-maps').value.trim();
  const fullDest = place ? `${place}, ${addr}` : addr;
+ calculateAddressDistance(true);
  openMapsDirections(document.getElementById('calc-origin').value, fullDest);
 }
 
@@ -3593,6 +3655,17 @@ function confirmWhatsAppAuth(genPdf) {
  if (genPdf) { sendQuoteToContract(); printSignedContract(); }
 }
 
+function cycleTripPayStatus() {
+ const sel = document.getElementById('calc-pay-status');
+ if (!sel) return;
+ const order = ['aguardando_sinal', '50_pago', 'quitado'];
+ const nextIdx = (order.indexOf(sel.value) + 1) % order.length;
+ sel.value = order[nextIdx];
+ updateAuthGateUI();
+ const labels = { aguardando_sinal: 'Sinal marcado como Pendente (0%)', '50_pago': 'Sinal 50% marcado como OK!', quitado: 'Atendimento marcado como 100% Quitado!' };
+ showToast(labels[sel.value]);
+}
+
 function updateAuthGateUI() {
  const payStatus = document.getElementById('calc-pay-status').value;
  const planId = document.getElementById('calc-plan-link').value;
@@ -3600,11 +3673,13 @@ function updateAuthGateUI() {
  const termOk = (hasSignatureDrawn || Boolean(whatsAppAuthRecord));
  const chkOk = state.checklist.every(x => x.done);
 
- document.getElementById('pill-auth-pay').className = payOk ? 'badge badge-green' : 'badge badge-amber';
- document.getElementById('pill-auth-pay').textContent = payOk ? '1. Sinal 50%: OK' : '1. Sinal 50%: Pendente';
- document.getElementById('pill-auth-term').className = termOk ? 'badge badge-green' : 'badge badge-amber';
+ const pillPay = document.getElementById('pill-auth-pay');
+ pillPay.className = (payOk ? 'badge badge-green' : 'badge badge-amber') + ' pill-clickable';
+ pillPay.textContent = planId ? '1. Plano Fidelidade: OK' : (payStatus === 'quitado' ? '1. 100% Quitado: OK ↻' : (payStatus === '50_pago' ? '1. Sinal 50%: OK ↻' : '1. Sinal 50%: Pendente ↻'));
+
+ document.getElementById('pill-auth-term').className = (termOk ? 'badge badge-green' : 'badge badge-amber') + ' pill-clickable';
  document.getElementById('pill-auth-term').textContent = termOk ? '2. Autorização: OK' : '2. Autorização: Pendente';
- document.getElementById('pill-auth-chk').className = chkOk ? 'badge badge-green' : 'badge badge-amber';
+ document.getElementById('pill-auth-chk').className = (chkOk ? 'badge badge-green' : 'badge badge-amber') + ' pill-clickable';
  document.getElementById('pill-auth-chk').textContent = `3. Checklist: ${state.checklist.filter(x=>x.done).length}/5`;
 
  const box = document.getElementById('auth-gate-box');
@@ -3787,12 +3862,17 @@ function openOdometerModal() { document.getElementById('odo-input').value = stat
 function saveOdometerModal() { state.odometer = parseInt(document.getElementById('odo-input').value) || state.odometer; if (document.getElementById('odo-oil-reset').checked) state.lastOilChange = state.odometer; closeModal('odo-modal'); persistState(true); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
+function resetSchedWarn() {
+ const w = document.getElementById('sc-conflict-warn');
+ if (w) { w.style.display = 'none'; w.dataset.bypass = ''; }
+}
+
 function openScheduleModal(editId = null) {
  const sel = document.getElementById('sc-crm-select');
  sel.innerHTML = state.crm.length
  ? state.crm.map(c => `<option value="${c.id}">${escapeHtml(c.elder)} (${escapeHtml(c.decisor)})</option>`).join('')
  : '<option value="">-- Cadastre um cliente primeiro (+ Novo) --</option>';
- document.getElementById('sc-conflict-warn').style.display = 'none';
+ resetSchedWarn();
  if (editId) {
  const item = state.schedule.find(x => x.id === editId);
  if (item) {
@@ -3814,40 +3894,46 @@ function openScheduleModal(editId = null) {
 }
 function onSelectCrmForSchedule() {
  const c = state.crm.find(x => x.id === parseInt(document.getElementById('sc-crm-select').value));
- if (c && c.doc) document.getElementById('sc-dest-addr').value = c.doc;
+ if (c && c.doc) {
+ document.getElementById('sc-dest-addr').value = c.doc;
+ document.getElementById('sc-route').value = guessRouteFromAddress(c.doc);
+ }
 }
 function saveScheduleFromModal() {
  const editId = document.getElementById('sc-edit-id').value ? parseInt(document.getElementById('sc-edit-id').value) : null;
  const c = state.crm.find(x => x.id === parseInt(document.getElementById('sc-crm-select').value));
- if (!c) { showToast('Cadastre ou selecione um cliente primeiro.'); return; }
+ if (!c) { showToast('Cadastre ou selecione um cliente primeiro (+ Novo).'); return; }
  const date = document.getElementById('sc-date').value;
  const start = document.getElementById('sc-start').value;
  const end = document.getElementById('sc-end').value;
  const route = document.getElementById('sc-route').value;
  const destAddr = document.getElementById('sc-dest-addr').value.trim() || ROUTE_PRESETS[route].destMaps;
 
+ const warnEl = document.getElementById('sc-conflict-warn');
+ const warnings = [];
+
  if (date) {
  const dow = new Date(date + 'T12:00:00').getDay();
  if (dow === 0 || dow === 6) {
- showToast('⚠️ Atendimento apenas de segunda a sexta-feira (8h às 17h). Escolha um dia útil.');
- return;
+ warnings.push('Data cai no fim de semana (expediente padrão: Seg–Sex).');
  }
  }
  if (start < '08:00' || end > '17:00') {
- showToast('⚠️ Horário de atendimento: segunda a sexta, das 08:00 às 17:00.');
- return;
+ warnings.push('Horário fora do padrão (08:00 às 17:00).');
+ }
+ const conflict = state.schedule.find(s => s.id !== editId && s.date === date && start < s.end && end > s.start);
+ if (conflict) {
+ warnings.push(`Choque de horário com ${escapeHtml(conflict.elder)} (${conflict.start} às ${conflict.end}).`);
  }
 
- const conflict = state.schedule.find(s => s.id !== editId && s.date === date && start < s.end && end > s.start);
- const warnEl = document.getElementById('sc-conflict-warn');
- if (conflict && warnEl.dataset.bypass !== '1') {
+ if (warnings.length > 0 && warnEl.dataset.bypass !== '1') {
  warnEl.style.display = 'block';
- warnEl.innerHTML = `⚠️ Choque de horário detectado com <strong>${escapeHtml(conflict.elder)}</strong> (${conflict.start} às ${conflict.end}). Toque novamente em Confirmar se desejar salvar mesmo assim.`;
+ warnEl.innerHTML = `⚠️ <strong>Atenção:</strong> ${warnings.join(' ')}<br>Toque novamente em <strong>Confirmar na Agenda</strong> para gravar mesmo assim.`;
  warnEl.dataset.bypass = '1';
  return;
  }
- warnEl.dataset.bypass = '';
- warnEl.style.display = 'none';
+
+ resetSchedWarn();
 
  if (editId) {
  const ex = state.schedule.find(x => x.id === editId);
@@ -3858,7 +3944,8 @@ function saveScheduleFromModal() {
  state.schedule.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
  closeModal('sched-modal');
  persistState(true);
- showToast('Agendamento salvo!');
+ switchTab('agenda');
+ showToast('Compromisso gravado na Agenda!');
 }
 function loadScheduleToCalc(id) {
  const item = state.schedule.find(x => x.id === id);
@@ -3888,7 +3975,16 @@ function sendScheduleConfirmWhatsApp(id) {
  const txt = `Olá, ${item.decisor}! Confirmando nosso atendimento de *${item.elder}* em *${new Date(item.date+'T00:00:00').toLocaleDateString('pt-BR')}* às *${item.start}* (${item.destAddr}). – Marcos Lisboa`;
  window.open(phone ? `https://api.whatsapp.com/send?phone=55${phone}&text=${encodeURIComponent(txt)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, '_blank');
 }
-function deleteSchedule(id) { state.schedule = state.schedule.filter(x => x.id !== id); persistState(true); }
+function deleteSchedule(id) {
+ const item = state.schedule.find(x => x.id === id);
+ if (item && item.isReturnAuto && item.crmId) {
+ const c = state.crm.find(x => String(x.id) === String(item.crmId));
+ if (c) c.next = '';
+ }
+ state.schedule = state.schedule.filter(x => x.id !== id);
+ persistState(true);
+ showToast('Compromisso removido da Agenda.');
+}
 
 function openCrmModal(editId = null, source = 'global') {
  document.getElementById('m-source').value = source;
@@ -3930,6 +4026,7 @@ function saveCrmFromModal() {
  const editId = document.getElementById('m-edit-id').value ? parseInt(document.getElementById('m-edit-id').value) : null;
  const source = document.getElementById('m-source').value;
  const docAddr = document.getElementById('m-doc').value.trim();
+ const nextDate = document.getElementById('m-next').value;
 
  const payload = {
  decisor: decisor || elder,
@@ -3947,28 +4044,33 @@ function saveCrmFromModal() {
  meds: document.getElementById('m-meds').value.trim(),
  addr: document.getElementById('m-addr').value.trim() || 'Conchas - SP',
  doc: docAddr,
- next: document.getElementById('m-next').value
+ next: nextDate
  };
 
  let targetId = editId;
+ let savedClient = null;
  if (editId) {
  const idx = state.crm.findIndex(x => x.id === editId);
  if (idx >= 0) {
  const savedAddresses = state.crm[idx].savedAddresses || [];
  if (docAddr && !savedAddresses.includes(docAddr)) savedAddresses.unshift(docAddr);
  state.crm[idx] = { ...state.crm[idx], ...payload, savedAddresses };
+ savedClient = state.crm[idx];
  }
  } else {
  targetId = Date.now();
- state.crm.unshift({ id: targetId, ...payload, rating: 5, savedAddresses: docAddr ? [docAddr] : [], photos: [], testimonials: [] });
+ savedClient = { id: targetId, ...payload, rating: 5, savedAddresses: docAddr ? [docAddr] : [], photos: [], testimonials: [] };
+ state.crm.unshift(savedClient);
  }
+
+ if (savedClient) syncReturnDateWithSchedule(savedClient, nextDate);
 
  closeModal('crm-modal');
  persistState(true);
  if (source === 'calc') { document.getElementById('calc-crm-select').value = String(targetId); onSelectCrmForCalc(); }
  else if (source === 'sched') { document.getElementById('sc-crm-select').value = String(targetId); onSelectCrmForSchedule(); }
  else if (!editId) switchTab('crm');
- showToast('Cliente salvo!');
+ showToast(nextDate ? 'Cliente salvo e retorno incluído na Agenda!' : 'Cliente salvo!');
 }
 
 function openCrmMaps(id) {
@@ -3976,7 +4078,11 @@ function openCrmMaps(id) {
  if (!c) return;
  openMapsDirections(c.addr || 'Conchas, SP', c.doc || 'Botucatu, SP');
 }
-function deleteCrmClient(id) { state.crm = state.crm.filter(x => x.id !== id); persistState(true); }
+function deleteCrmClient(id) {
+ state.crm = state.crm.filter(x => x.id !== id);
+ state.schedule = state.schedule.filter(s => !(String(s.crmId) === String(id) && s.isReturnAuto));
+ persistState(true);
+}
 function sendCrmReminder(id) {
  const c = state.crm.find(x => x.id === id);
  if (!c) return;
@@ -4152,6 +4258,7 @@ function renderSchedule() {
  <div class="acc-summary" onclick="this.parentElement.classList.toggle('expanded')">
  <div>
  <strong style="color:var(--navy-800);">${new Date(item.date + 'T00:00:00').toLocaleDateString('pt-BR')} • ${escapeHtml(item.start)}–${escapeHtml(item.end)} • ${escapeHtml(item.elder)}</strong>
+ ${item.isReturnAuto ? '<span class="badge badge-navy" style="margin-left:4px;">Retorno CRM</span>' : ''}
  <div style="font-size:0.75rem;color:var(--slate-500);">📍 ${escapeHtml(item.destAddr)}</div>
  </div>
  <span class="badge ${item.confirmed ? 'badge-green' : 'badge-amber'}">${item.confirmed ? '✓ OK' : 'Pendente'} ▾</span>
@@ -4206,6 +4313,7 @@ function renderCrm() {
  <div class="acc-body">
  <p style="font-size:0.78rem;"><strong>Conforto:</strong> Música: ${escapeHtml(c.music || '-')} | AC: ${escapeHtml(c.ac || '-')} | Mobilidade: ${escapeHtml(c.mob || '-')}</p>
  <p style="font-size:0.78rem;color:var(--red-700);margin-top:3px;"><strong>Saúde / Alergias:</strong> ${escapeHtml(c.meds || 'Nenhuma')}</p>
+ ${c.next ? `<p style="font-size:0.78rem;color:var(--navy-800);margin-top:4px;"><strong>📅 Retorno Agendado:</strong> ${new Date(c.next+'T00:00:00').toLocaleDateString('pt-BR')} <button type="button" class="btn btn-sm btn-outline" style="padding:2px 8px;min-height:26px;font-size:0.7rem;color:var(--red-600);margin-left:6px;" onclick="clearClientReturnDate(${c.id})">✕ Cancelar Retorno</button></p>` : ''}
  <div style="margin-top:6px;"><strong style="font-size:0.74rem;">Endereços Visitados / Salvos:</strong><br>${savedHtml || '<span style="font-size:0.74rem;color:var(--slate-500);">Nenhum destino extra ainda</span>'}</div>
  <div style="margin-top:8px;"><strong style="font-size:0.74rem;">⭐ Avaliações &amp; Elogios Salvos (${testimonials.length}):</strong>${testimonialsHtml}</div>
  <div style="margin-top:8px;">
@@ -4361,7 +4469,13 @@ function renderAll() {
  const crmAlertsHtml = alerts.map(c => {
  const diffDays = Math.round((new Date(c.next + 'T00:00:00') - todayMs) / 86400000);
  const badgeHtml = diffDays <= 7 ? `<span class="badge badge-amber" style="margin-left:4px;">Em ${Math.max(0, diffDays)}d</span>` : '';
- return `<div class="item-box" style="display:flex;justify-content:space-between;align-items:center;"><div style="font-size:0.78rem;"><strong>${escapeHtml(c.nick)}</strong> ${badgeHtml} • ${escapeHtml(c.doc)}<br><span style="color:var(--slate-500);">${new Date(c.next+'T00:00:00').toLocaleDateString('pt-BR')}</span></div><button class="btn btn-sm btn-primary" onclick="sendCrmReminder(${c.id})">📲</button></div>`;
+ return `<div class="item-box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+ <div style="font-size:0.78rem;"><strong>${escapeHtml(c.nick)}</strong> ${badgeHtml} • ${escapeHtml(c.doc)}<br><span style="color:var(--slate-500);">${new Date(c.next+'T00:00:00').toLocaleDateString('pt-BR')}</span></div>
+ <div style="display:flex;gap:5px;flex-shrink:0;">
+ <button class="btn btn-sm btn-primary" title="Avisar no WhatsApp" onclick="sendCrmReminder(${c.id})">📲</button>
+ <button class="btn btn-sm btn-outline" style="color:var(--red-600);" title="Cancelar Data de Retorno" onclick="clearClientReturnDate(${c.id})">✕</button>
+ </div>
+ </div>`;
  }).join('');
 
  document.getElementById('dashboard-alerts').innerHTML = (surveyAlertsHtml + crmAlertsHtml) || '<p style="font-size:0.78rem;color:var(--slate-500);">Nenhuma pesquisa 24h ou retorno pendente.</p>';
