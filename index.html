@@ -1065,100 +1065,151 @@
  </div>
  </div>
  </div>
+/* DYNAMIC ADDRESS GEOCODING & REAL ROAD ROUTING (BLINDADO P/ INTERIOR SP) */
+function cleanAddressForMapsAndSearch(rawStr) {
+ if (!rawStr) return '';
+ let s = rawStr.trim();
+ // Remove conteúdo entre parênteses (ex: "(CEP 18600-1...)" ou "(Dr Walmar)")
+ s = s.replace(/\([^)]*\)/g, ' ');
+ // Remove CEP
+ s = s.replace(/\bCEP[:\s]*\d{5}-?\d{3}\b/gi, ' ').replace(/\b\d{5}-\d{3}\b/g, ' ');
+ // Se tiver prefixo de nome de médico/clínica antes de Rua/Av/Praça/Rodovia, mantém a partir do logradouro
+ const streetKeywords = /(rua|r\.|av\.|avenida|praça|praca|alameda|rodovia|estrada|travessa|distrito)\s+/i;
+ const match = s.match(streetKeywords);
+ if (match && match.index > 0) {
+ s = s.slice(match.index);
+ } else if (s.includes(' - ')) {
+ const parts = s.split(' - ');
+ if (parts.length > 1 && !/(conchas|botucatu|bauru|tietê|tiete|laranjal|cerquilho|tatuí|tatui|manuel)/i.test(parts[0])) {
+ s = parts.slice(1).join(', ');
+ }
+ }
+ return s.replace(/\s*-\s*SP\b/gi, ', SP').replace(/\s+/g, ' ').replace(/^[,;\-\s]+|[,;\-\s]+$/g, '').trim();
+}
 
- <!-- MÓDULO 4 -->
- <div class="item-box fa-mod-card expanded" data-famod="m4">
- <div class="acc-summary" onclick="this.parentElement.classList.toggle('expanded')">
- <strong style="color:var(--red-700);font-size:0.95rem;">🫁 Módulo 4: Engasgo e Parada Cardiorrespiratória – PCR (8–10 min)</strong>
- <span class="badge badge-red">Ver / Ocultar ▾</span>
- </div>
- <div class="acc-body">
- <svg viewBox="0 0 600 115" style="width:100%;max-width:560px;border-radius:10px;border:1px solid #fca5a5;margin:0 auto 8px;display:block;background:#fef2f2;">
- <text x="155" y="30" text-anchor="middle" font-size="13" font-weight="bold" fill="#b91c1c">ENGASGO GRAVE (SEM SOM)</text>
- <text x="155" y="52" text-anchor="middle" font-size="11" fill="#334155">• Incline o tronco para frente</text>
- <text x="155" y="70" text-anchor="middle" font-size="11" fill="#334155">• Golpes firmes entre escápulas</text>
- <text x="155" y="88" text-anchor="middle" font-size="11" fill="#334155">• Alterne com compressões</text>
- <line x1="300" y1="15" x2="300" y2="100" stroke="#fca5a5" stroke-width="1.5"/>
- <text x="445" y="30" text-anchor="middle" font-size="13" font-weight="bold" fill="#b91c1c">INCONSCIENTE / SEM RESPIRAR</text>
- <text x="445" y="52" text-anchor="middle" font-size="11" fill="#334155">• Solo plano e rígido + Ligue 192</text>
- <text x="445" y="70" text-anchor="middle" font-size="11" fill="#334155">• Peça um DEA imediatamente</text>
- <text x="445" y="88" text-anchor="middle" font-size="11" fill="#334155">• Compressões no centro do peito</text>
- </svg>
- <div class="grid-2" style="margin-bottom:0;">
- <div style="background:#eff6ff;padding:10px;border-radius:9px;font-size:0.8rem;">
- <strong style="color:var(--navy-800);">DENTRO DO CARRO:</strong>
- <ol style="padding-left:18px;margin-top:4px;">
- <li><strong>Encoste imediatamente:</strong> se tosse forte (engasgo leve), incentive a tosse e não dê água.</li>
- <li><strong>Engasgo grave no banco:</strong> abra a porta, solte o cinto e apoie para golpes nas costas/compressões; se faltar espaço, retire o idoso para fora.</li>
- <li><strong>Inconsciente e sem respiração normal:</strong> transfira o idoso para o solo plano e firme, ligue <strong>192 / 193</strong> e inicie compressões torácicas.</li>
- </ol>
- </div>
- <div style="background:#fef2f2;padding:10px;border-radius:9px;font-size:0.8rem;">
- <strong style="color:var(--red-700);">FORA DO CARRO:</strong>
- <ol style="padding-left:18px;margin-top:4px;">
- <li><strong>Engasgo grave:</strong> se não fala nem emite som, incline o tronco e alterne golpes firmes entre as escápulas e compressões conforme protocolo vigente.</li>
- <li><strong>Inconsciente e sem respiração normal (ou gasping):</strong> deite de costas em superfície rígida e plana, ligue <strong>192 / 193</strong> e peça um DEA.</li>
- <li><strong>Comprima o tórax:</strong> mantenha compressões firmes e contínuas no centro do peito até a chegada do DEA ou do resgate.</li>
- </ol>
- </div>
- </div>
- </div>
- </div>
+function isInsideRegionalSpBounds(lat, lon) {
+ // Limites seguros do Interior de SP (evita homônimos em MG/PR/outros estados)
+ return lat >= -24.5 && lat <= -20.5 && lon >= -51.5 && lon <= -46.5;
+}
 
- <!-- MÓDULO 5 & CHECKLIST DO KIT -->
- <div class="item-box fa-mod-card expanded" data-famod="m5">
- <div class="acc-summary" onclick="this.parentElement.classList.toggle('expanded')">
- <strong style="color:var(--navy-800);font-size:0.95rem;">🧰 Módulo 5: Acionamento, Kit Veicular e Pós-Ocorrência (6–8 min)</strong>
- <span class="badge badge-green">Ver / Ocultar ▾</span>
- </div>
- <div class="acc-body">
- <div class="grid-2" style="margin-bottom:10px;">
- <div style="background:#eff6ff;padding:10px;border-radius:9px;font-size:0.8rem;">
- <strong style="color:var(--navy-800);">DENTRO DO CARRO:</strong>
- <ol style="padding-left:18px;margin-top:4px;">
- <li><strong>Sinalize o veículo:</strong> pare em local visível, ligue o pisca-alerta e posicione o triângulo conforme a via.</li>
- <li><strong>Ligue 192 (SAMU) ou 193 (Bombeiros):</strong> informe rua, número/km, sentido, ponto de referência, idade e se está consciente e respirando.</li>
- <li><strong>Separe documentos:</strong> reúna RG, carteirinha do convênio/SUS, receitas médicas e lista de medicamentos e alergias.</li>
- </ol>
- </div>
- <div style="background:#ecfdf5;padding:10px;border-radius:9px;font-size:0.8rem;">
- <strong style="color:var(--emerald-700);">FORA DO CARRO:</strong>
- <ol style="padding-left:18px;margin-top:4px;">
- <li><strong>Facilite o acesso:</strong> abra portões/portas e deixe alguém aguardando na entrada para guiar a ambulância.</li>
- <li><strong>Use apenas itens externos do kit:</strong> luvas descartáveis, gazes, soro fisiológico, ataduras, manta térmica e máscara de barreira (sem medicar).</li>
- <li><strong>Avise a família e registre:</strong> comunique o responsável legal imediatamente e anote horário, local, condutas e hospital de destino.</li>
- </ol>
- </div>
- </div>
- <table class="data-table">
- <thead><tr><th>Checklist do Kit Veicular</th><th>Finalidade e Regra de Uso</th></tr></thead>
- <tbody>
- <tr><td><strong>Proteção e limpeza</strong></td><td>Luvas descartáveis, soro fisiológico em flaconetes, gazes estéreis, ataduras e esparadrapo/micropore para higienização externa simples.</td></tr>
- <tr><td><strong>Suporte e conforto</strong></td><td>Máscara de barreira para reanimação (quando habilitado), manta térmica ou cobertura leve e sacos plásticos para descarte seguro.</td></tr>
- <tr><td><strong>Proibição de medicação</strong></td><td>Não manter nem administrar medicamentos sem prescrição médica expressa.</td></tr>
- </tbody>
- </table>
- </div>
- </div>
- </div>
- </section>
+async function geocodeAddress(query) {
+ const cleaned = cleanAddressForMapsAndSearch(query);
+ if (!cleaned) return null;
+ // Sem fallback genérico de cidade para nunca gerar KM falso
+ const candidates = [
+ `${cleaned}, Brasil`,
+ cleaned.replace(/,\s*\d+\b/, '') + ', Brasil'
+ ];
 
- <!-- TAB 11: COPILOTO WHATSAPP + IA -->
- <section id="tab-copiloto" class="tab-panel">
- <div class="card">
- <h2>💬 Copiloto de Atendimento (WhatsApp 1 Toque + IA)
- <span class="status-pill status-saved" style="font-size:0.7rem;">Offline + Gemini IA</span>
- </h2>
- <p style="font-size:0.82rem;color:var(--slate-700);margin-bottom:12px;">
- Use os <strong>botões rápidos (100% offline)</strong> ou cole a pergunta do cliente para a <strong>IA do Google Gemini</strong> formular uma resposta personalizada com base na sua apostila oficial.
- </p>
+ for (const q of [...new Set(candidates)]) {
+ try {
+ const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=-22.95&lon=-48.25&limit=3`;
+ const pRes = await fetch(photonUrl);
+ const pData = await pRes.json();
+ if (pData && Array.isArray(pData.features)) {
+ const valid = pData.features.find(f => {
+ const [lon, lat] = f.geometry.coordinates;
+ return isInsideRegionalSpBounds(lat, lon);
+ });
+ if (valid) {
+ const [lon, lat] = valid.geometry.coordinates;
+ return { lat, lon, display: valid.properties.name || q };
+ }
+ }
+ } catch (e) {}
+ }
 
- <div class="form-grid" style="margin-bottom:12px;">
- <div>
- <label for="copiloto-crm-select">Puxar Cliente do CRM (Opcional)</label>
- <select id="copiloto-crm-select" onchange="copilotoOnSelectCrm()">
- <option value="">-- Selecionar cliente cadastrado --</option>
- </select>
+ for (const q of [...new Set(candidates)]) {
+ try {
+ const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=3&countrycodes=br&viewbox=-51.5,-20.5,-46.5,-24.5&bounded=1&q=${encodeURIComponent(q)}`;
+ const nRes = await fetch(nomUrl, { headers: { 'Accept-Language': 'pt-BR' } });
+ const nData = await nRes.json();
+ if (Array.isArray(nData)) {
+ const valid = nData.find(item => isInsideRegionalSpBounds(parseFloat(item.lat), parseFloat(item.lon)));
+ if (valid) {
+ return { lat: parseFloat(valid.lat), lon: parseFloat(valid.lon), display: valid.display_name };
+ }
+ }
+ } catch (e) {}
+ }
+ return null;
+}
+
+function openExternalUrlReliable(url) {
+ const a = document.createElement('a');
+ a.href = url;
+ a.target = '_blank';
+ a.rel = 'noopener noreferrer';
+ document.body.appendChild(a);
+ a.click();
+ document.body.removeChild(a);
+}
+
+function openWazeRoute() {
+ const addr = cleanAddressForMapsAndSearch(document.getElementById('calc-dest-maps').value);
+ const place = document.getElementById('calc-dest-place').value.trim();
+ const fullDest = encodeURIComponent(addr || place || 'Botucatu, SP');
+ openExternalUrlReliable(`https://waze.com/ul?q=${fullDest}&navigate=yes`);
+}
+
+async function calculateAddressDistance(silent = false) {
+ const origRaw = document.getElementById('calc-origin').value.trim();
+ const destRaw = document.getElementById('calc-dest-maps').value.trim();
+ const placeName = document.getElementById('calc-dest-place').value.trim();
+ const mode = document.getElementById('calc-toll-mode').value;
+ const statusEl = document.getElementById('addr-calc-status');
+
+ if (!origRaw || !destRaw) {
+ if (!silent) showToast('Preencha o endereço de origem e o endereço de destino.');
+ return;
+ }
+
+ statusEl.innerHTML = '⏳ Localizando rua/número exatos no Interior de SP...';
+ try {
+ const p1 = await geocodeAddress(origRaw);
+ const p2 = await geocodeAddress(destRaw);
+ if (!p1 || !p2) {
+ statusEl.innerHTML = '⚠️ <strong>Rua não localizada no mapa automático.</strong> Não alterei o KM para evitar erro — confira a distância exata no botão <strong>Google Maps</strong> acima e digite o KM.';
+ return;
+ }
+ const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${p1.lon},${p1.lat};${p2.lon},${p2.lat}?overview=false`;
+ const rRes = await fetch(osrmUrl);
+ const rData = await rRes.json();
+ if (rData && rData.routes && rData.routes.length > 0) {
+ const oneWayKm = Number((rData.routes[0].distance / 1000).toFixed(1));
+ const totalKm = mode === 'so_ida' ? oneWayKm : Number((oneWayKm * 2).toFixed(1));
+
+ document.getElementById('calc-km-total').value = totalKm;
+ const startOdo = parseLocaleNum(document.getElementById('calc-km-start').value, state.odometer);
+ document.getElementById('calc-km-end').value = Math.round(startOdo + totalKm);
+ const destLabel = placeName ? `${placeName} (${destRaw})` : destRaw;
+ document.getElementById('calc-locations').value = `${origRaw} -> ${destLabel} -> Retorno`;
+ statusEl.innerHTML = `✅ <strong>Rota Exata:</strong> ${oneWayKm.toFixed(1)} km (trecho) → <strong>${totalKm.toFixed(1)} km</strong> (${mode === 'so_ida' ? 'Somente Ida' : 'Ida e Volta'}).`;
+ recalcQuote();
+ renderStopwatchDisplay();
+ saveCurrentDestinationToCatalog(true);
+ if (!silent) showToast(`Rota exata calculada: ${totalKm.toFixed(1)} km!`);
+ } else {
+ statusEl.innerHTML = '⚠️ Não foi possível traçar rota automática. Confira no botão <strong>Google Maps</strong> acima.';
+ }
+ } catch (e) {
+ statusEl.innerHTML = '⚠️ Sem conexão para cálculo automático. Confira no botão <strong>Google Maps</strong> acima.';
+ }
+}
+
+function openMapsDirections(origin, destination) {
+ const origClean = cleanAddressForMapsAndSearch(origin) || 'Conchas, SP';
+ const destClean = cleanAddressForMapsAndSearch(destination) || 'Botucatu, SP';
+ const url = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origClean)}&destination=${encodeURIComponent(destClean)}&travelmode=driving`;
+ openExternalUrlReliable(url);
+}
+
+function openMapsRoute() {
+ const orig = document.getElementById('calc-origin').value.trim();
+ const dest = document.getElementById('calc-dest-maps').value.trim();
+ openMapsDirections(orig, dest);
+}
+
  </div>
  <div>
  <label for="copiloto-name">Nome do Cliente / Familiar (Opcional)</label>
