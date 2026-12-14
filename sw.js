@@ -1,4 +1,4 @@
-const CACHE_NAME = 'marcos-lisboa-pwa-v4';
+const CACHE_NAME = 'marcos-lisboa-pwa-v5';
 const ASSETS = [
   './',
   './index.html',
