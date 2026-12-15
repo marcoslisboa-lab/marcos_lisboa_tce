@@ -186,9 +186,10 @@
  /* Print / PDF Styling */
  #print-area { display: none; }
  @media print {
- body * { visibility: hidden; }
- #print-area, #print-area * { visibility: visible; }
- #print-area { display: block !important; position: absolute; left: 0; top: 0; width: 100%; padding: 20px; background: #fff; color: #000; }
+ @page { size: A4 portrait; margin: 12mm; }
+ html, body { height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: #fff !important; overflow: visible !important; }
+ body > *:not(#print-area) { display: none !important; }
+ #print-area { display: block !important; position: static !important; width: 100% !important; padding: 0 !important; margin: 0 !important; background: #fff !important; color: #000 !important; page-break-after: avoid; break-after: avoid; }
  }
 </style>
 </head>
@@ -626,26 +627,28 @@
  <input type="text" id="calc-locations" value="Conchas -&gt; Botucatu -&gt; Retorno Conchas">
  </div>
 
- <!-- Resumo Financeiro com Hora Proporcional e Arredondamento -->
- <div class="grid-4" style="margin-top:12px;margin-bottom:10px;">
- <div class="item-box" style="margin:0;">
- <div class="kpi-label">Deslocamento (R$ 1,50/km)</div>
- <div style="font-size:1.05rem;font-weight:800;" id="q-km-val">R$ 189,00</div>
- <div class="kpi-sub" id="q-km-detail">126 km contratados</div>
+ <!-- Resumo Financeiro Compacto e Completo -->
+ <div class="item-box" style="background:#f8fafc;border-color:#cbd5e1;margin-top:10px;margin-bottom:10px;padding:11px 12px;">
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;font-size:0.8rem;">
+ <div>
+ <span style="font-size:0.68rem;font-weight:700;color:var(--slate-500);display:block;">DESLOCAMENTO (1,50/KM)</span>
+ <strong id="q-km-val" style="font-size:0.98rem;">R$ 189,00</strong>
+ <div style="font-size:0.7rem;color:var(--slate-500);" id="q-km-detail">126.0 km x R$ 1,50/km</div>
  </div>
- <div class="item-box" style="margin:0;">
- <div class="kpi-label">Horas Proporcionais (R$ 50/h)</div>
- <div style="font-size:1.05rem;font-weight:800;" id="q-hr-val">R$ 200,00</div>
- <div class="kpi-sub" id="q-hr-detail">4h00m base + 0 min extra</div>
+ <div>
+ <span style="font-size:0.68rem;font-weight:700;color:var(--slate-500);display:block;">HORAS (50,00/H)</span>
+ <strong id="q-hr-val" style="font-size:0.98rem;">R$ 200,00</strong>
+ <div style="font-size:0.7rem;color:var(--slate-500);" id="q-hr-detail">4h base + 0 min prop.</div>
  </div>
- <div class="item-box" style="margin:0;">
- <div class="kpi-label">Pedágios + Custo Real</div>
- <div style="font-size:1rem;font-weight:800;" id="q-cost-val">Ped. R$ 22,00 | Custo R$ 211,00</div>
- <div class="kpi-sub" id="q-round-detail">Sem ajuste de centavos</div>
+ <div>
+ <span style="font-size:0.68rem;font-weight:700;color:var(--slate-500);display:block;">PEDÁGIOS &amp; CUSTO</span>
+ <strong id="q-cost-val" style="font-size:0.9rem;">Ped. R$ 22,00 | Custo R$ 211,00</strong>
+ <div style="font-size:0.7rem;color:var(--slate-500);" id="q-round-detail">Sem ajuste de centavos</div>
  </div>
- <div class="item-box" style="margin:0;background:var(--emerald-100);border-color:var(--emerald-500);">
- <div class="kpi-label" style="color:var(--emerald-700);">Total Arredondado / Lucro</div>
- <div style="font-size:1.08rem;font-weight:800;color:var(--emerald-700);" id="q-total-val">R$ 411,00 (Lucro R$ 200,00)</div>
+ <div style="background:var(--emerald-100);border:1px solid var(--emerald-500);border-radius:9px;padding:7px 9px;">
+ <span style="font-size:0.68rem;font-weight:800;color:var(--emerald-700);display:block;">TOTAL &amp; LUCRO</span>
+ <strong id="q-total-val" style="font-size:0.95rem;color:var(--emerald-700);">R$ 411,00 (Lucro R$ 200,00)</strong>
+ </div>
  </div>
  </div>
 
@@ -778,8 +781,8 @@
  <input type="text" id="sig-dest" value="Consulta Médica &amp; Exames – Botucatu">
  </div>
  <div>
- <label>Valor Total Acordado (R$)</label>
- <input type="text" id="sig-val" value="R$ 411,00">
+ <label>Valor Total Acordado (sem R$)</label>
+ <input type="text" id="sig-val" value="406,00">
  </div>
  </div>
 
@@ -817,8 +820,9 @@
 
  <div class="btn-row">
  <button class="btn btn-outline" id="btn-clear-sig" onclick="clearSignature()">↺ Limpar Assinatura</button>
- <button class="btn btn-primary" onclick="printSignedContract()">🖨️ Gerar PDF Contrato Confirmado</button>
- <button class="btn btn-navy" onclick="copyFullContractText()">📋 Copiar Texto</button>
+ <button class="btn btn-primary" onclick="sendContractWhatsApp()">📲 Enviar Contrato WhatsApp</button>
+ <button class="btn btn-navy" onclick="printSignedContract()">🖨️ Gerar PDF Contrato</button>
+ <button class="btn btn-outline" onclick="copyFullContractText()">📋 Copiar Texto</button>
  </div>
  </div>
  </section>
@@ -844,7 +848,7 @@
  <input type="text" id="rec-payer" placeholder="Nome completo e CPF">
  </div>
  <div>
- <label>Valor Recebido (R$)</label>
+ <label>Valor Recebido (sem R$)</label>
  <input type="text" inputmode="decimal" id="rec-amount" value="411.00">
  </div>
  </div>
@@ -3768,7 +3772,7 @@ function sendQuoteToContract() {
  document.getElementById('sig-elder').value = document.getElementById('calc-elder').value || '';
  document.getElementById('sig-date').value = document.getElementById('calc-trip-date').value;
  document.getElementById('sig-dest').value = document.getElementById('calc-locations').value;
- document.getElementById('sig-val').value = formatBRL(q.gross);
+ document.getElementById('sig-val').value = formatClientNum(q.gross);
  switchTab('termo');
 }
 
@@ -3844,6 +3848,13 @@ function getFullContractPlainText() {
  return buildDetailedContractBody(cleanVal);
 }
 function copyFullContractText() { navigator.clipboard.writeText(getFullContractPlainText()).then(() => showToast('Contrato detalhado copiado!')); }
+function sendContractWhatsApp() {
+ const rawPhone = document.getElementById('sig-payer-addr')?.value || document.getElementById('calc-phone')?.value || '';
+ const phoneMatch = rawPhone.match(/(\d{2})\D*(\d{4,5})\D*(\d{4})/);
+ const phone = phoneMatch ? (phoneMatch[1] + phoneMatch[2] + phoneMatch[3]) : rawPhone.replace(/\D/g, '');
+ const txt = getFullContractPlainText() + '\n\nPor favor, responda *LI E AUTORIZO O CONTRATO E OS TERMOS ACIMA* para confirmarmos.';
+ window.open(phone ? `https://api.whatsapp.com/send?phone=55${phone}&text=${encodeURIComponent(txt)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, '_blank');
+}
 function printSignedContract() {
  const mode = document.getElementById('sig-mode').value;
  const sigImg = document.getElementById('sig-canvas').toDataURL('image/png');
