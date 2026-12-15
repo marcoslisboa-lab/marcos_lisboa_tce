@@ -1954,6 +1954,20 @@ function normalizeState(parsed) {
  if (!Array.isArray(parsed.crm)) parsed.crm = [];
  parsed.crm.forEach(c => {
  if (!Array.isArray(c.savedAddresses)) c.savedAddresses = c.doc ? [c.doc] : [];
+ const deduped = [];
+ c.savedAddresses.forEach(a => {
+  const strA = String(a || '').trim();
+  if (!strA) return;
+  const keyA = strA.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\bcep[:\s]*\d{2}\.?\d{3}-?\d{3}\b/gi, ' ').replace(/\b\d{5}-?\d{3}\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+  const existingIdx = deduped.findIndex(ex => {
+   const exStr = String(ex || '').trim();
+   const exKey = exStr.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\bcep[:\s]*\d{2}\.?\d{3}-?\d{3}\b/gi, ' ').replace(/\b\d{5}-?\d{3}\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+   return exStr.toLowerCase() === strA.toLowerCase() || (keyA && exKey && (exKey.includes(keyA) || keyA.includes(exKey)));
+  });
+  if (existingIdx === -1) deduped.push(strA);
+  else if (strA.includes(' | ') && !deduped[existingIdx].includes(' | ')) deduped[existingIdx] = strA;
+ });
+ c.savedAddresses = deduped;
  if (!Array.isArray(c.photos)) c.photos = [];
  if (!Array.isArray(c.testimonials)) c.testimonials = [];
  if (c.email === undefined) c.email = '';
@@ -3060,6 +3074,48 @@ async function calculateAddressDistance(silent = false) {
  }
 }
 
+function normalizeAddressKey(rawStr) {
+ if (!rawStr) return '';
+ let s = String(rawStr);
+ if (s.includes(' | ')) {
+  s = s.split(' | ').slice(1).join(' ');
+ }
+ return s
+  .toLowerCase()
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/\bcep[:\s]*\d{2}\.?\d{3}-?\d{3}\b/gi, ' ')
+  .replace(/\b\d{5}-?\d{3}\b/g, ' ')
+  .replace(/\bbairro\b|\bcentro\b|\bestancia\b|\bestância\b/gi, ' ')
+  .replace(/[^a-z0-9]+/g, ' ')
+  .trim()
+  .replace(/\s+/g, ' ');
+}
+
+function findDuplicateSavedAddressIndex(list, candidateLabel, candidateAddr) {
+ const candFullLower = String(candidateLabel || '').trim().toLowerCase();
+ const candAddrNorm = normalizeAddressKey(candidateAddr || candidateLabel);
+ for (let i = 0; i < list.length; i++) {
+  const existing = String(list[i] || '');
+  const existingLower = existing.trim().toLowerCase();
+  const existingNorm = normalizeAddressKey(existing);
+  if (existingLower === candFullLower) return i;
+  if (candAddrNorm && existingNorm && (existingNorm === candAddrNorm || existingNorm.includes(candAddrNorm) || candAddrNorm.includes(existingNorm))) {
+   return i;
+  }
+ }
+ return -1;
+}
+
+function deleteSavedAddress(clientId, addrIdx) {
+ const client = state.crm.find(x => x.id === clientId);
+ if (!client || !Array.isArray(client.savedAddresses)) return;
+ client.savedAddresses.splice(addrIdx, 1);
+ refreshSavedDestinationsSelect();
+ persistState(true);
+ showToast('Endereço removido da ficha do cliente!');
+}
+
 function saveCurrentDestinationToCatalog(silent = false) {
  const dest = document.getElementById('calc-dest-maps').value.trim();
  const placeName = document.getElementById('calc-dest-place').value.trim();
@@ -3071,13 +3127,20 @@ function saveCurrentDestinationToCatalog(silent = false) {
  const client = state.crm.find(x => x.id === crmId);
  if (client) {
  if (!Array.isArray(client.savedAddresses)) client.savedAddresses = [];
- if (!client.savedAddresses.some(a => a.toLowerCase() === fullLabel.toLowerCase())) {
+ const dupIdx = findDuplicateSavedAddressIndex(client.savedAddresses, fullLabel, dest);
+ if (dupIdx === -1) {
  client.savedAddresses.unshift(fullLabel);
+ } else if (placeName && !String(client.savedAddresses[dupIdx]).includes(' | ')) {
+ client.savedAddresses[dupIdx] = fullLabel;
+ } else if (!silent) {
+ showToast('Este endereço já está salvo para este cliente (sem duplicar).');
+ return;
  }
  }
  }
 
- if (!state.partners.some(p => (p.addr || '').toLowerCase() === dest.toLowerCase() && (p.name || '').toLowerCase() === (placeName || dest.split(',')[0]).toLowerCase())) {
+ const normDest = normalizeAddressKey(dest);
+ if (!state.partners.some(p => normalizeAddressKey(p.addr) === normDest && (p.name || '').toLowerCase() === (placeName || dest.split(',')[0]).toLowerCase())) {
  const cityGuess = dest.includes('Botucatu') ? 'Botucatu' : (dest.includes('Conchas') ? 'Conchas' : 'Região');
  state.partners.unshift({
  id: Date.now(),
@@ -3088,6 +3151,7 @@ function saveCurrentDestinationToCatalog(silent = false) {
  });
  }
 
+ refreshSavedDestinationsSelect();
  persistState(true);
  if (!silent) showToast('Destino salvo no cadastro do cliente e no catálogo geral!');
 }
@@ -3766,9 +3830,12 @@ function saveScheduleFromModal() {
  const eParts = (end || '00:00').split(':').map(Number);
  const sMins = (sParts[0] || 0) * 60 + (sParts[1] || 0);
  const eMins = (eParts[0] || 0) * 60 + (eParts[1] || 0);
- if (sMins < 480 || eMins > 1020 || eMins <= sMins) {
-  showToast('⚠️ Horário de atendimento: segunda a sexta, das 08:00 às 17:00.');
+ if (start && end && eMins <= sMins) {
+  showToast('⚠️ O horário de término deve ser após o horário de início.');
   return;
+ }
+ if (sMins < 480 || eMins > 1020) {
+  showToast('ℹ️ Agendamento salvo fora do horário comercial padrão (08:00–17:00).');
  }
 
  const conflict = state.schedule.find(s => s.id !== editId && s.date === date && start < s.end && end > s.start);
@@ -4109,7 +4176,9 @@ function renderCrm() {
  document.getElementById('crm-container').innerHTML = list.length ? list.map(c => {
  const phoneClean = (c.phone || '').replace(/\D/g, '');
  const photosHtml = (c.photos || []).map(ph => `<img src="${ph.dataUrl}" class="photo-thumb" title="Receita/Retorno (${escapeHtml(ph.date)})" onclick="openPhotoViewerById(${c.id}, ${ph.id})">`).join('');
- const savedHtml = (c.savedAddresses || []).map(a => `<span class="badge badge-navy" style="margin:2px;">📍 ${escapeHtml(a)}</span>`).join('');
+ const savedHtml = (c.savedAddresses || []).length
+  ? (c.savedAddresses || []).map((a, idx) => `<div style="display:inline-flex;align-items:center;gap:6px;background:#dbeafe;color:var(--navy-800);border-radius:10px;padding:4px 8px;margin:3px 2px;font-size:0.74rem;font-weight:700;max-width:100%;"><span>📍 ${escapeHtml(a)}</span><button type="button" onclick="event.stopPropagation(); deleteSavedAddress(${c.id}, ${idx})" title="Excluir endereço" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:6px;padding:1px 6px;font-size:0.72rem;font-weight:800;cursor:pointer;line-height:1.2;">✕</button></div>`).join('')
+  : '<span style="font-size:0.74rem;color:var(--slate-500);">Nenhum destino extra ainda</span>';
  const testimonials = c.testimonials || [];
  const testimonialsHtml = testimonials.length ? testimonials.map(tm => `
  <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:8px;margin-top:5px;font-size:0.76rem;">
@@ -4139,7 +4208,7 @@ function renderCrm() {
  <div class="acc-body">
  <p style="font-size:0.78rem;"><strong>Conforto:</strong> Música: ${escapeHtml(c.music || '-')} | AC: ${escapeHtml(c.ac || '-')} | Mobilidade: ${escapeHtml(c.mob || '-')}</p>
  <p style="font-size:0.78rem;color:var(--red-700);margin-top:3px;"><strong>Saúde / Alergias:</strong> ${escapeHtml(c.meds || 'Nenhuma')}</p>
- <div style="margin-top:6px;"><strong style="font-size:0.74rem;">Endereços Visitados / Salvos:</strong><br>${savedHtml || '<span style="font-size:0.74rem;color:var(--slate-500);">Nenhum destino extra ainda</span>'}</div>
+ <div style="margin-top:6px;"><strong style="font-size:0.74rem;">Endereços Visitados / Salvos:</strong><br>${savedHtml}</div>
  <div style="margin-top:8px;"><strong style="font-size:0.74rem;">⭐ Avaliações &amp; Elogios Salvos (${testimonials.length}):</strong>${testimonialsHtml}</div>
  <div style="margin-top:8px;">
  <strong style="font-size:0.74rem;">📸 Fotos de Receitas &amp; Retornos (${(c.photos||[]).length}):</strong>
