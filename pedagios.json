@@ -1,0 +1,63 @@
+{
+  "version": "2026-07-01",
+  "source": "ARTESP / Rodovias do Tietê / SPVias / Colinas (Reajuste Julho/2026 - Veículo de Passeio Cat. 1)",
+  "updatedAt": "01/07/2026",
+  "tolls": {
+    "conchas": {
+      "name": "Conchas Urbano",
+      "plaza": "Perímetro Urbano (Isento)",
+      "weekday": 0,
+      "weekend": 0,
+      "updatedAt": "Isento (01/07/2026)"
+    },
+    "botucatu": {
+      "name": "Botucatu",
+      "plaza": "SP-300 Anhembi (11,50 x2 ida/volta)",
+      "weekday": 23,
+      "weekend": 23,
+      "updatedAt": "ARTESP 01/07/2026"
+    },
+    "laranjal": {
+      "name": "Laranjal Paulista",
+      "plaza": "SP-300 Praça Conchas (10,20 x2 ida/volta)",
+      "weekday": 20.4,
+      "weekend": 20.4,
+      "updatedAt": "ARTESP 01/07/2026"
+    },
+    "tiete": {
+      "name": "Tietê",
+      "plaza": "SP-300 Praça Conchas (10,20 x2 ida/volta)",
+      "weekday": 20.4,
+      "weekend": 20.4,
+      "updatedAt": "ARTESP 01/07/2026"
+    },
+    "cerquilho": {
+      "name": "Cerquilho",
+      "plaza": "SP-300 Praça Conchas (10,20 x2 ida/volta)",
+      "weekday": 20.4,
+      "weekend": 20.4,
+      "updatedAt": "ARTESP 01/07/2026"
+    },
+    "tatui": {
+      "name": "Tatuí",
+      "plaza": "SP-280 Quadra / SP-127 (20,40 x2 ou 16,70 x2)",
+      "weekday": 33.4,
+      "weekend": 33.4,
+      "updatedAt": "ARTESP 01/07/2026"
+    },
+    "saomanuel": {
+      "name": "São Manuel",
+      "plaza": "SP-300 Anhembi + Botucatu (11,50 + 8,00 x2)",
+      "weekday": 39,
+      "weekend": 39,
+      "updatedAt": "ARTESP 01/07/2026"
+    },
+    "bauru": {
+      "name": "Bauru",
+      "plaza": "SP-300 Anhembi + Botucatu + Areiópolis + Agudos (x2)",
+      "weekday": 74.6,
+      "weekend": 74.6,
+      "updatedAt": "ARTESP 01/07/2026"
+    }
+  }
+}
