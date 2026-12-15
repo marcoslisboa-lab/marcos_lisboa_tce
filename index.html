@@ -500,11 +500,11 @@
  <div class="form-grid">
  <div>
  <label>Nome do Local / Clínica / Médico (Opcional)</label>
- <input type="text" id="calc-dest-place" placeholder="Ex: HCFMB Unesp / Consultório">
+ <input type="text" id="calc-dest-place" placeholder="Ex: HCFMB Unesp / Consultório" oninput="syncTollFromDestinationText(true)">
  </div>
  <div>
  <label>Endereço Oficial de Destino (Rua, Nº, Bairro, Cidade - SP)</label>
- <input type="text" id="calc-dest-maps" value="Distrito de Rubião Júnior, Botucatu - SP" placeholder="Ex: Distrito de Rubião Júnior, Botucatu - SP">
+ <input type="text" id="calc-dest-maps" value="Distrito de Rubião Júnior, Botucatu - SP" placeholder="Ex: Distrito de Rubião Júnior, Botucatu - SP" oninput="syncTollFromDestinationText(true)">
  </div>
  </div>
  <div class="form-grid">
@@ -3534,6 +3534,36 @@ function getActiveTollForRoute(routeKey, dateStr, mode) {
  return { amount: mode === 'so_ida' ? Number((base / 2).toFixed(2)) : base, note: t.plaza };
 }
 
+function detectTollKeyFromDestination(rawText) {
+ const s = String(rawText || '')
+  .toLowerCase()
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '');
+ if (!s.trim()) return null;
+ if (s.includes('botucatu') || s.includes('rubiao') || s.includes('hcfmb') || s.includes('unesp')) return 'botucatu';
+ if (s.includes('conchas') || s.includes('fortfarma') || s.includes('santa casa de conchas')) return 'conchas';
+ if (s.includes('laranjal')) return 'laranjal';
+ if (s.includes('tiete')) return 'tiete';
+ if (s.includes('cerquilho')) return 'cerquilho';
+ if (s.includes('tatui')) return 'tatui';
+ if (s.includes('sao manuel') || s.includes('manuel')) return 'saomanuel';
+ if (s.includes('bauru')) return 'bauru';
+ return null;
+}
+
+function syncTollFromDestinationText(keepCustomDest = true) {
+ const destVal = document.getElementById('calc-dest-maps')?.value || '';
+ const placeVal = document.getElementById('calc-dest-place')?.value || '';
+ const matchedKey = detectTollKeyFromDestination(`${placeVal} ${destVal}`);
+ if (!matchedKey) return false;
+ const routeSel = document.getElementById('calc-route');
+ if (routeSel && routeSel.value !== matchedKey) {
+  routeSel.value = matchedKey;
+ }
+ applyRoutePreset(keepCustomDest);
+ return true;
+}
+
 function applyRoutePreset(keepCustomDest = false) {
  const key = document.getElementById('calc-route').value;
  const p = ROUTE_PRESETS[key];
@@ -3560,6 +3590,11 @@ function applyRoutePreset(keepCustomDest = false) {
  const dest = document.getElementById('calc-dest-maps').value || p.destMaps;
  const destFull = place ? `${place} (${dest})` : dest;
  document.getElementById('calc-locations').value = `${orig} -> ${destFull} -> Retorno`;
+ const statusEl = document.getElementById('addr-calc-status');
+ if (statusEl && (!statusEl.innerHTML || statusEl.innerHTML.includes('Pedágio automático'))) {
+  const tName = state.tolls?.[key]?.name || p.label;
+  statusEl.innerHTML = `🛣️ <strong>Pedágio automático (${escapeHtml(tName)}):</strong> ${formatClientNum(tollInfo.amount)} (${tollMode === 'so_ida' ? 'Somente Ida' : (tollMode === 'isento' ? 'Isento' : 'Ida e Volta')}).`;
+ }
  recalcQuote();
  renderStopwatchDisplay();
 }
@@ -3589,7 +3624,7 @@ function onSelectCrmForCalc() {
  document.getElementById('calc-phone').value = c.phone;
  updateLivePassengerBadge();
  if (c.addr) document.getElementById('calc-origin').value = c.addr;
- if (c.doc) document.getElementById('calc-dest-maps').value = c.doc;
+ if (c.doc) { document.getElementById('calc-dest-maps').value = c.doc; syncTollFromDestinationText(true); }
  document.getElementById('calc-locations').value = `${c.addr || 'Conchas'} -> ${c.doc || 'Destino'} -> Retorno`;
  calculateAddressDistance(true);
 
