@@ -1586,7 +1586,10 @@
  </div>
  <div class="btn-row">
  <button class="btn btn-primary" onclick="saveTollTable()">💾 Salvar Tarifas</button>
- <button class="btn btn-outline" onclick="resetTollDefaults()">↺ Padrão</button>
+ <button class="btn btn-navy" onclick="loadExternalTollsJson(false)">🔄 Puxar pedagios.json</button>
+ <button class="btn btn-outline" onclick="document.getElementById('toll-file-input').click()">📂 Importar Arquivo .JSON</button>
+ <button class="btn btn-outline" onclick="resetTollDefaults()">↺ Padrão 2026</button>
+ <input type="file" id="toll-file-input" accept=".json" style="display:none" onchange="importTollsFromFile(event)">
  </div>
  </div>
 </div>
@@ -1860,6 +1863,7 @@
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
  window.addEventListener('load', () => {
  navigator.serviceWorker.register('./sw.js').catch(() => {});
+ loadExternalTollsJson(true);
  });
 }
 
@@ -1909,14 +1913,14 @@ const DEFAULT_CHECKLIST = [
 ];
 
 const DEFAULT_TOLLS = {
- botucatu: { name: 'Botucatu', plaza: 'SP-300 / Marechal Rondon', weekday: 22.00, weekend: 22.00, updatedAt: 'Vigência 2026' },
- conchas: { name: 'Conchas Urbano', plaza: 'Perímetro Urbano (Isento)', weekday: 0.00, weekend: 0.00, updatedAt: 'Isento' },
- laranjal: { name: 'Laranjal Paulista', plaza: 'Saída Conchas / SP-127', weekday: 21.80, weekend: 21.80, updatedAt: 'Vigência 2026' },
- tiete: { name: 'Tietê', plaza: 'Saída Conchas / SP-127', weekday: 21.80, weekend: 21.80, updatedAt: 'Vigência 2026' },
- cerquilho: { name: 'Cerquilho', plaza: 'Saída Conchas / SP-127', weekday: 21.80, weekend: 21.80, updatedAt: 'Vigência 2026' },
- tatui: { name: 'Tatuí', plaza: 'SP-127 / Rod. Antônio Romano', weekday: 25.00, weekend: 25.00, updatedAt: 'Vigência 2026' },
- saomanuel: { name: 'São Manuel', plaza: 'SP-300 / Marechal Rondon', weekday: 22.00, weekend: 22.00, updatedAt: 'Vigência 2026' },
- bauru: { name: 'Bauru', plaza: 'SP-300 (Múltiplas Praças)', weekday: 35.00, weekend: 35.00, updatedAt: 'Vigência 2026' }
+ botucatu: { name: 'Botucatu', plaza: 'SP-300 Anhembi (11,50 x2 ida/volta)', weekday: 23.00, weekend: 23.00, updatedAt: 'ARTESP 01/07/2026' },
+ conchas: { name: 'Conchas Urbano', plaza: 'Perímetro Urbano (Isento)', weekday: 0.00, weekend: 0.00, updatedAt: 'Isento (01/07/2026)' },
+ laranjal: { name: 'Laranjal Paulista', plaza: 'SP-300 Praça Conchas (10,20 x2 ida/volta)', weekday: 20.40, weekend: 20.40, updatedAt: 'ARTESP 01/07/2026' },
+ tiete: { name: 'Tietê', plaza: 'SP-300 Praça Conchas (10,20 x2 ida/volta)', weekday: 20.40, weekend: 20.40, updatedAt: 'ARTESP 01/07/2026' },
+ cerquilho: { name: 'Cerquilho', plaza: 'SP-300 Praça Conchas (10,20 x2 ida/volta)', weekday: 20.40, weekend: 20.40, updatedAt: 'ARTESP 01/07/2026' },
+ tatui: { name: 'Tatuí', plaza: 'SP-280 Quadra / SP-127 (16,70 x2)', weekday: 33.40, weekend: 33.40, updatedAt: 'ARTESP 01/07/2026' },
+ saomanuel: { name: 'São Manuel', plaza: 'SP-300 Anhembi + Botucatu (x2)', weekday: 39.00, weekend: 39.00, updatedAt: 'ARTESP 01/07/2026' },
+ bauru: { name: 'Bauru', plaza: 'SP-300 Anhembi+Botucatu+Areiópolis+Agudos (x2)', weekday: 74.60, weekend: 74.60, updatedAt: 'ARTESP 01/07/2026' }
 };
 
 const MODALITY_TEMPLATES = {
@@ -3928,6 +3932,66 @@ function saveTollTable() {
  showToast('Pedágios atualizados!');
 }
 function resetTollDefaults() { state.tolls = JSON.parse(JSON.stringify(DEFAULT_TOLLS)); openTollTableModal(); }
+
+function applyExternalTollsPayload(payload, silent = false) {
+ const incoming = payload && payload.tolls ? payload.tolls : payload;
+ if (!incoming || typeof incoming !== 'object') return false;
+ let updatedCount = 0;
+ Object.keys(DEFAULT_TOLLS).forEach(k => {
+  if (incoming[k] && typeof incoming[k] === 'object') {
+   const wk = parseLocaleNum(incoming[k].weekday, state.tolls[k]?.weekday ?? DEFAULT_TOLLS[k].weekday);
+   const we = parseLocaleNum(incoming[k].weekend, wk);
+   state.tolls[k] = {
+    name: incoming[k].name || DEFAULT_TOLLS[k].name,
+    plaza: incoming[k].plaza || DEFAULT_TOLLS[k].plaza,
+    weekday: wk,
+    weekend: we,
+    updatedAt: incoming[k].updatedAt || payload.updatedAt || 'Arquivo Externo'
+   };
+   updatedCount++;
+  }
+ });
+ if (updatedCount > 0) {
+  safeStorageSet('ml_pro_state', JSON.stringify(state));
+  applyRoutePreset(true);
+  if (document.getElementById('toll-modal')?.classList.contains('open')) openTollTableModal();
+  if (!silent) showToast(`✅ ${updatedCount} tarifas de pedágio atualizadas!`);
+  return true;
+ }
+ return false;
+}
+
+async function loadExternalTollsJson(silent = true) {
+ try {
+  const res = await fetch('./pedagios.json?v=' + Date.now());
+  if (!res.ok) {
+   if (!silent) showToast('⚠️ Arquivo pedagios.json não encontrado na pasta do app.');
+   return;
+  }
+  const data = await res.json();
+  applyExternalTollsPayload(data, silent);
+ } catch (e) {
+  if (!silent) showToast('⚠️ Sem conexão para ler pedagios.json. Usando tarifas locais.');
+ }
+}
+
+function importTollsFromFile(event) {
+ const file = event.target.files[0];
+ if (!file) return;
+ const reader = new FileReader();
+ reader.onload = function(e) {
+  try {
+   const parsed = JSON.parse(e.target.result);
+   if (!applyExternalTollsPayload(parsed, false)) {
+    showToast('⚠️ Formato de arquivo inválido para tarifas de pedágio.');
+   }
+  } catch (err) {
+   showToast('⚠️ Erro ao ler o arquivo .json.');
+  }
+ };
+ reader.readAsText(file);
+ event.target.value = '';
+}
 
 function toggleChecklistItem(id) { const x = state.checklist.find(i => i.id === id); if (x) { x.done = !x.done; persistState(true); } }
 function resetChecklist() { state.checklist.forEach(x => x.done = false); persistState(true); }
