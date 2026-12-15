@@ -526,13 +526,24 @@
  <select id="calc-toll-mode" onchange="applyRoutePreset()">
  <option value="ida_volta">Ida e Volta (2x)</option>
  <option value="so_ida">Somente Ida (1x)</option>
- <option value="isento">Isento de Pedágio (R$ 0)</option>
+ <option value="isento">Isento de Pedágio (0,00)</option>
+ </select>
+ </div>
+ <div>
+ <label>KM Real do Maps / Waze</label>
+ <input type="text" inputmode="decimal" id="calc-maps-km" placeholder="Ex: 58,5 ou 117" oninput="applyMapsRealKmToCalc()">
+ </div>
+ <div>
+ <label>KM Informado no Mapa é:</label>
+ <select id="calc-maps-km-mode" onchange="applyMapsRealKmToCalc()">
+ <option value="total">Total Ida + Volta / Já Somado</option>
+ <option value="oneway">Apenas 1 Trecho (Multiplicar x2)</option>
  </select>
  </div>
  </div>
  <div class="btn-row" style="margin-top:4px;">
- <button type="button" class="btn btn-sm btn-primary" onclick="calculateAddressDistance()">📏 Calcular KM Exato (Endereço → Endereço)</button>
- <button type="button" class="btn btn-sm btn-outline" onclick="saveCurrentDestinationToCatalog()">💾 Salvar Destino no Cliente &amp; Geral</button>
+ <button type="button" class="btn btn-sm btn-primary" onclick="calculateAddressDistance()">📏 Calcular KM Exato</button>
+ <button type="button" class="btn btn-sm btn-outline" onclick="saveCurrentDestinationToCatalog()">💾 Salvar Destino</button>
  <button type="button" class="btn btn-sm btn-navy" onclick="openMapsRoute()">🗺️ Google Maps</button>
  <button type="button" class="btn btn-sm btn-outline" onclick="openWazeRoute()">🚙 Waze</button>
  </div>
@@ -1251,8 +1262,30 @@
  </div>
  <div class="form-grid" style="margin-bottom:10px;">
  <div>
- <label>📅 Data do Próximo Retorno (Opcional — já atualiza o CRM)</label>
+ <label>📅 Data do Próximo Retorno (Opcional)</label>
  <input type="date" id="deliv-next-return">
+ </div>
+ <div>
+ <label>📦 Itens / Receitas / Compras Entregues</label>
+ <input type="text" id="deliv-items-delivered" placeholder="Ex: Receita médica, guia de retorno, sacolas" oninput="updateDeliveryPreview()">
+ </div>
+ </div>
+ <div class="form-grid" style="margin-bottom:10px;">
+ <div>
+ <label>Total Acordado (sem R$)</label>
+ <input type="text" inputmode="decimal" id="deliv-total-val" oninput="updateDeliveryPreview()">
+ </div>
+ <div>
+ <label>Sinal 50% Pago (sem R$)</label>
+ <input type="text" inputmode="decimal" id="deliv-deposit-val" oninput="updateDeliveryPreview()">
+ </div>
+ <div>
+ <label>Extras KM/Hora (sem R$)</label>
+ <input type="text" inputmode="decimal" id="deliv-extra-val" value="0,00" oninput="updateDeliveryPreview()">
+ </div>
+ <div>
+ <label>Saldo Final 50% + Extras (sem R$)</label>
+ <input type="text" inputmode="decimal" id="deliv-balance-val" oninput="updateDeliveryPreview()">
  </div>
  </div>
  <div class="item-box" style="background:#ecfdf5;border-color:#10b981;font-size:0.82rem;">
@@ -2098,6 +2131,11 @@ function openDeliveryReportModal(tripId = null) {
  const client = findClientForTripOrCalc(trip);
  const modKey = document.getElementById('calc-modality')?.value || 'consulta';
  const modDefault = MODALITY_TEMPLATES[modKey]?.deliveryDefault || 'A consulta correu super bem e as medicações já foram compradas.';
+ const q = getQuoteNumbers();
+ const totalNum = trip ? Number(trip.gross || 0) : Number(q.gross || 0);
+ const depNum = totalNum / 2;
+ const extraNum = 0;
+ const balNum = depNum + extraNum;
 
  document.getElementById('deliv-trip-id').value = trip ? String(trip.id) : '';
  document.getElementById('deliv-elder').value = trip ? trip.elder : (document.getElementById('calc-elder')?.value || '');
@@ -2105,6 +2143,11 @@ function openDeliveryReportModal(tripId = null) {
  document.getElementById('deliv-email').value = (trip && trip.email) ? trip.email : (client?.email || '');
  document.getElementById('deliv-service-text').value = (trip && trip.deliveryNote) ? trip.deliveryNote : modDefault;
  document.getElementById('deliv-next-return').value = client?.next || '';
+ document.getElementById('deliv-items-delivered').value = (trip && trip.itemsDelivered) ? trip.itemsDelivered : 'Receitas/orientações e pertences conferidos no retorno';
+ document.getElementById('deliv-total-val').value = formatClientNum(totalNum);
+ document.getElementById('deliv-deposit-val').value = formatClientNum(depNum);
+ document.getElementById('deliv-extra-val').value = formatClientNum(extraNum);
+ document.getElementById('deliv-balance-val').value = formatClientNum(balNum);
 
  updateDeliveryPreview();
  document.getElementById('delivery-modal').classList.add('open');
@@ -2118,11 +2161,32 @@ function setDeliveryPreset(text) {
 function buildDeliveryMessageText() {
  const elder = (document.getElementById('deliv-elder').value || 'Cliente').trim();
  const serviceNote = (document.getElementById('deliv-service-text').value || 'A consulta correu super bem e as medicações já foram compradas.').trim();
+ const itemsDeliv = (document.getElementById('deliv-items-delivered')?.value || '').trim();
  const nextRet = document.getElementById('deliv-next-return').value;
+ const totalStr = (document.getElementById('deliv-total-val')?.value || '0,00').trim();
+ const depStr = (document.getElementById('deliv-deposit-val')?.value || '0,00').trim();
+ const extraStr = (document.getElementById('deliv-extra-val')?.value || '0,00').trim();
+ const balStr = (document.getElementById('deliv-balance-val')?.value || '0,00').trim();
+ const pixKey = state.meiProfile?.pix || '(14) 99132-1870';
+
  const hasPrefix = /^(seu|senhor|senhora|sr\.|sra\.|dona)/i.test(elder);
  const greetingName = hasPrefix ? elder : `Seu(Senhora) ${elder}`;
- const retLine = nextRet ? ` Próximo retorno anotado para ${new Date(nextRet + 'T00:00:00').toLocaleDateString('pt-BR')}.` : '';
- return `${greetingName} entregue com segurança em casa. ${serviceNote}${retLine} Qualquer dúvida, estou à disposição!`;
+ const retLine = nextRet ? `
+📅 *Próximo retorno:* ${new Date(nextRet + 'T00:00:00').toLocaleDateString('pt-BR')}` : '';
+ const itemsLine = itemsDeliv ? `
+📦 *Itens/documentos entregues:* ${itemsDeliv}` : '';
+
+ return `*RELATÓRIO DE ENTREGA E FECHAMENTO (2ª METADE)*
+${greetingName} entregue com segurança em casa. ${serviceNote}${itemsLine}${retLine}
+
+*Fechamento Financeiro:*
+• Valor total acordado: ${totalStr}
+• Sinal 50% pago na reserva: ${depStr}
+• KM/Hora extra apurado: ${extraStr}
+• *Saldo final (50% + extras): ${balStr}*
+• PIX: ${pixKey}
+
+Qualquer dúvida, estou à disposição!`;
 }
 
 function updateDeliveryPreview() {
@@ -2397,18 +2461,26 @@ function buildPixChargeText() {
  const mpLink = state.paymentSettings?.mpLink || '';
  const labelMap = {
  sinal50: 'Sinal de Reserva (50%)',
- saldo50: 'Saldo Restante (50%)',
+ saldo50: 'Saldo Restante (50% na entrega)',
  total100: 'Valor Integral do Atendimento'
  };
- let payDetail = `• *Chave PIX (Celular):* ${pixKey}\n• *Favorecido:* Marcos Lisboa Garcia`;
+ let payDetail = `• *Chave PIX (Celular):* ${pixKey}
+• *Favorecido:* Marcos Lisboa Garcia`;
  if (method === 'cartao') {
- payDetail = `• *Pagamento:* Cartão de Débito ou Crédito (na maquininha/celular)${mpLink ? `\n• *Link Mercado Pago:* ${mpLink}` : ''}`;
+ payDetail = `• *Pagamento:* Cartão de Débito ou Crédito${mpLink ? `
+• *Link Mercado Pago:* ${mpLink}` : ''}`;
  } else if (method === 'link_mp') {
  payDetail = mpLink
  ? `• *Link de Pagamento Mercado Pago:* ${mpLink}`
- : `• *Link Mercado Pago:* (Cadastre seu link na aba MEI & Recibos ou utilize PIX: ${pixKey})`;
+ : `• *Link Mercado Pago:* Utilize PIX: ${pixKey}`;
  }
- return `Olá, ${activePixContext.decisor || 'Responsável'}! Seguem os dados de cobrança referentes ao transporte e acompanhamento de *${activePixContext.elder || 'seu familiar'}*:\n\n• *Referência:* ${labelMap[type]}\n• *Valor:* *${formatBRL(val)}*\n${payDetail}\n\nAssim que realizar, por favor me envie o comprovante por aqui. Muito obrigado!`;
+ return `Olá, ${activePixContext.decisor || 'Responsável'}! Seguem os dados de cobrança referentes ao acompanhamento e transporte de *${activePixContext.elder || 'seu familiar'}*:
+
+• *Referência:* ${labelMap[type]}
+• *Valor:* *${formatClientNum(val)}*
+${payDetail}
+
+Assim que realizar, por favor me envie o comprovante por aqui. Muito obrigado!`;
 }
 
 function updatePixChargePreview() {
@@ -2697,6 +2769,7 @@ function switchTab(tabId) {
 function toggleFabMenu() { document.getElementById('fab-menu').classList.toggle('open'); }
 function openMoreDrawer() { document.getElementById('more-drawer').classList.add('open'); }
 function formatBRL(val) { return 'R$ ' + Number(val || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function formatClientNum(val) { return Number(val || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
 function updateLivePassengerBadge() {
  const b = document.getElementById('sw-passenger-badge');
@@ -3056,21 +3129,23 @@ async function calculateAddressDistance(silent = false) {
  const oneWayKm = Number((rData.routes[0].distance / 1000).toFixed(1));
  const totalKm = mode === 'so_ida' ? oneWayKm : Number((oneWayKm * 2).toFixed(1));
 
+ document.getElementById('calc-maps-km').value = totalKm.toFixed(1);
+ document.getElementById('calc-maps-km-mode').value = 'total';
  document.getElementById('calc-km-total').value = totalKm;
  const startOdo = parseLocaleNum(document.getElementById('calc-km-start').value, state.odometer);
  document.getElementById('calc-km-end').value = Math.round(startOdo + totalKm);
  const destLabel = placeName ? `${placeName} (${dest})` : dest;
  document.getElementById('calc-locations').value = `${orig} -> ${destLabel} -> Retorno`;
- statusEl.innerHTML = `✅ <strong>Rota Calculada:</strong> ${oneWayKm.toFixed(1)} km (trecho) → <strong>${totalKm.toFixed(1)} km</strong> (${mode === 'so_ida' ? 'Somente Ida' : 'Ida e Volta'}). <button type="button" class="btn btn-sm btn-navy" style="margin-left:4px;padding:3px 9px;min-height:28px;" onclick="openMapsRoute()">🗺️ Google Maps</button> <button type="button" class="btn btn-sm btn-outline" style="padding:3px 9px;min-height:28px;" onclick="openWazeRoute()">🚙 Waze</button>`;
+ statusEl.innerHTML = `✅ <strong>Rota Calculada:</strong> ${oneWayKm.toFixed(1)} km (trecho) → <strong>${totalKm.toFixed(1)} km</strong> (${mode === 'so_ida' ? 'Somente Ida' : 'Ida e Volta'}) • Cálculo atualizado.`;
  recalcQuote();
  renderStopwatchDisplay();
  saveCurrentDestinationToCatalog(true);
- if (!silent) showToast(`Rota calculada: ${totalKm.toFixed(1)} km!`);
+ if (!silent) showToast(`Rota calculada e cálculo atualizado: ${totalKm.toFixed(1)} km!`);
  } else {
- statusEl.innerHTML = '⚠️ Não foi possível traçar rota automática. Confira no <button type="button" class="btn btn-sm btn-navy" style="padding:3px 9px;min-height:28px;" onclick="openMapsRoute()">🗺️ Google Maps</button> ou <button type="button" class="btn btn-sm btn-outline" style="padding:3px 9px;min-height:28px;" onclick="openWazeRoute()">🚙 Waze</button>';
+ statusEl.innerHTML = '⚠️ Não foi possível traçar rota automática. Informe a KM Real do Maps/Waze acima para calcular com exatidão.';
  }
  } catch (e) {
- statusEl.innerHTML = '⚠️ Sem conexão para cálculo automático. Confira no <button type="button" class="btn btn-sm btn-navy" style="padding:3px 9px;min-height:28px;" onclick="openMapsRoute()">🗺️ Google Maps</button> ou <button type="button" class="btn btn-sm btn-outline" style="padding:3px 9px;min-height:28px;" onclick="openWazeRoute()">🚙 Waze</button>';
+ statusEl.innerHTML = '⚠️ Sem conexão para cálculo automático. Informe a KM Real do Maps/Waze acima para calcular com exatidão.';
  }
 }
 
@@ -3114,6 +3189,22 @@ function deleteSavedAddress(clientId, addrIdx) {
  refreshSavedDestinationsSelect();
  persistState(true);
  showToast('Endereço removido da ficha do cliente!');
+}
+
+function applyMapsRealKmToCalc() {
+ const rawKm = parseLocaleNum(document.getElementById('calc-maps-km')?.value, NaN);
+ if (isNaN(rawKm) || rawKm < 0) return;
+ const kmMode = document.getElementById('calc-maps-km-mode')?.value || 'total';
+ const finalKm = kmMode === 'oneway' ? Number((rawKm * 2).toFixed(1)) : Number(rawKm.toFixed(1));
+ document.getElementById('calc-km-total').value = finalKm;
+ const startOdo = parseLocaleNum(document.getElementById('calc-km-start').value, state.odometer);
+ document.getElementById('calc-km-end').value = Math.round(startOdo + finalKm);
+ const statusEl = document.getElementById('addr-calc-status');
+ if (statusEl) {
+  statusEl.innerHTML = `✅ <strong>KM Maps/Waze aplicado:</strong> <strong>${finalKm.toFixed(1)} km</strong> (${kmMode === 'oneway' ? rawKm.toFixed(1) + ' km x2' : 'Total'}) • Cálculo sincronizado.`;
+ }
+ recalcQuote();
+ renderStopwatchDisplay();
 }
 
 function saveCurrentDestinationToCatalog(silent = false) {
@@ -3540,10 +3631,9 @@ function sendExtraRouteAlertWhatsApp() {
  const contracted = parseLocaleNum(document.getElementById('calc-km-total').value, 0);
  const traveled = Number(state.activeStopwatch.gpsKm || 0);
  const extra = Math.max(0, Number((traveled - contracted).toFixed(1)));
- const txt = `Olá, ${decisor}! Informo que ${elder} solicitou uma parada/deslocamento adicional fora do roteiro inicial.\n\n• *Franquia Contratada:* ${contracted.toFixed(1)} km\n• *KM Percorrido até agora:* ${traveled.toFixed(1)} km\n• *KM Adicional:* +${extra.toFixed(1)} km (+${formatBRL(extra * 1.50)} à razão de R$ 1,50/km)\n\nTudo sob controle e com total segurança! – Marcos Lisboa`;
+ const txt = `Olá, ${decisor}! Informo que ${elder} solicitou uma parada/deslocamento adicional fora do roteiro inicial.\n\n• *Franquia Contratada:* ${contracted.toFixed(1)} km\n• *KM Percorrido até agora:* ${traveled.toFixed(1)} km\n• *KM Adicional:* +${extra.toFixed(1)} km (+${formatClientNum(extra * 1.50)} à razão de 1,50/km)\n\nTudo sob controle e com total segurança! – Marcos Lisboa`;
  window.open(phone ? `https://api.whatsapp.com/send?phone=55${phone}&text=${encodeURIComponent(txt)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, '_blank');
 }
-
 function sendLiveStatus(type) {
  if (type === 'entregue') {
  openDeliveryReportModal(null);
@@ -3563,7 +3653,7 @@ function requestWhatsAppAuth() {
  const elder = document.getElementById('calc-elder').value || 'Familiar';
  const decisor = document.getElementById('calc-decisor').value || 'Responsável';
  const phone = (document.getElementById('calc-phone').value || '').replace(/\D/g, '');
- const txt = `*AUTORIZAÇÃO DE VIAGEM – MARCOS LISBOA*\nOlá, ${decisor}! Confirme o atendimento de *${elder}*:\n• *Roteiro:* ${document.getElementById('calc-locations').value}\n• *Franquia:* ${q.km.toFixed(1)} km | ${q.baseHours}h base (extra proporcional)\n• *Valor Total:* ${formatBRL(q.gross)}\nResponda *AUTORIZO* para iniciarmos.`;
+ const txt = `*AUTORIZAÇÃO DE VIAGEM – MARCOS LISBOA*\nOlá, ${decisor}! Confirme o atendimento de *${elder}*:\n• *Roteiro:* ${document.getElementById('calc-locations').value}\n• *Franquia:* ${q.km.toFixed(1)} km | ${q.baseHours}h base (hora extra prop. 50,00/h; KM extra 1,50/km)\n• *Pagamento:* 50% sinal na reserva e 50% no retorno seguro\n• *Valor Total:* ${formatClientNum(q.gross)}\nResponda *LI E AUTORIZO A VIAGEM CONFORME COMBINADO* para confirmarmos.`;
  window.open(phone ? `https://api.whatsapp.com/send?phone=55${phone}&text=${encodeURIComponent(txt)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, '_blank');
 }
 function openWhatsAppAuthModal() {
@@ -3662,10 +3752,9 @@ function sendQuoteWhatsApp() {
  const q = getQuoteNumbers();
  const elder = document.getElementById('calc-elder').value || 'Familiar';
  const phone = (document.getElementById('calc-phone').value || '').replace(/\D/g, '');
- const txt = `*ORÇAMENTO – MARCOS LISBOA*\nPassageiro: *${elder}*\nRoteiro: ${document.getElementById('calc-locations').value}\nFranquia: ${q.km.toFixed(1)} km | ${q.baseHours}h base (+${q.extraMins} min prop.)\nPedágios: ${formatBRL(q.tolls)}\n*TOTAL:* ${formatBRL(q.gross)}`;
+ const txt = `*ORÇAMENTO – MARCOS LISBOA*\nPassageiro: *${elder}*\nRoteiro: ${document.getElementById('calc-locations').value}\nFranquia: ${q.km.toFixed(1)} km (1,50/km) | ${q.baseHours}h base (+${q.extraMins} min prop. a 50,00/h)\nPedágios: ${formatClientNum(q.tolls)}\n*TOTAL:* ${formatClientNum(q.gross)} (50% sinal + 50% na entrega)`;
  window.open(phone ? `https://api.whatsapp.com/send?phone=55${phone}&text=${encodeURIComponent(txt)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, '_blank');
 }
-
 function printTripReport() {
  const q = getQuoteNumbers();
  const area = document.getElementById('print-area');
@@ -3729,21 +3818,43 @@ function onSelectCrmForContract() {
  if (c.doc) document.getElementById('sig-dest').value = c.doc;
 }
 function syncProviderDoc() { state.meiProfile.cnpj = document.getElementById('sig-provider-doc').value; persistState(true); }
-function getFullContractPlainText() {
- return `CONTRATO DE PRESTAÇÃO DE SERVIÇOS – MARCOS LISBOA\nContratante: ${document.getElementById('sig-payer').value}\nBeneficiário: ${document.getElementById('sig-elder').value}\nData: ${document.getElementById('sig-date').value}\nDestino: ${document.getElementById('sig-dest').value}\nValor: ${document.getElementById('sig-val').value}`;
+function buildDetailedContractBody(cleanVal) {
+ const payer = document.getElementById('sig-payer').value || '[Contratante / Responsável]';
+ const payerDoc = document.getElementById('sig-payer-doc').value || '[CPF/RG Contratante]';
+ const payerAddr = document.getElementById('sig-payer-addr').value || '[WhatsApp / Endereço]';
+ const elder = document.getElementById('sig-elder').value || '[Beneficiário 60+]';
+ const dateStr = document.getElementById('sig-date').value || '[Data do Serviço]';
+ const dest = document.getElementById('sig-dest').value || '[Destino e Modalidade]';
+ const provDoc = document.getElementById('sig-provider-doc').value || state.meiProfile?.cnpj || '[CPF/CNPJ MEI]';
+
+ return `CONTRATO PARTICULAR DE PRESTAÇÃO DE SERVIÇOS DE ACOMPANHAMENTO E APOIO SÊNIOR (60+)
+Prestador: Marcos Lisboa • CPF/CNPJ MEI: ${provDoc} • Conchas/SP
+Contratante: ${payer} • Doc: ${payerDoc} • Contato/End.: ${payerAddr}
+Beneficiário (60+): ${elder} • Data: ${dateStr} • Roteiro/Serviço: ${dest} • Valor Total Acordado: ${cleanVal}
+
+CLÁUSULA 1 – OBJETO E NATUREZA DO SERVIÇO: Prestação de serviço particular de apoio, acompanhamento presencial e concierge sênior (sala de espera, consultas, exames, bancos/prova de vida, farmácias e compras), utilizando o veículo Chevrolet Onix Activ como meio de locomoção no escopo contratado. NÃO se trata de táxi, transporte público individual ou linha/fretamento regular.
+CLÁUSULA 2 – CONTAGEM DE TEMPO E QUILOMETRAGEM: O tempo total corre da saída/início combinado até o retorno e acomodação segura do beneficiário. A franquia contratada inclui o trajeto e giro previstos; eventuais horas extras proporcionais (base 50,00/h) e KM excedentes (1,50/km) serão apurados com transparência.
+CLÁUSULA 3 – PAGAMENTO (50% / 50%) E CANCELAMENTO: 50% do valor acordado na contratação/reserva de agenda e 50% (mais eventuais extras) no retorno e entrega segura do beneficiário. Cancelamentos com menos de 24h de antecedência sujeitam-se à retenção do sinal para cobertura de reserva e custos prévios; remarcações com antecedência aproveitam o crédito.
+CLÁUSULA 4 – SAÚDE, LIMITES DE ATUAÇÃO E EMERGÊNCIA: O Contratante declara que o beneficiário apresenta condições clínicas estáveis para o deslocamento e informa previamente medicações, alergias e restrições. O Prestador não realiza diagnósticos, atos médicos nem administra medicamentos sem prescrição/orientação expressa; em intercorrência, acionará imediatamente o SAMU (192) / Bombeiros (193) e a família, não respondendo por agravamentos de condições pré-existentes.
+CLÁUSULA 5 – SEGURANÇA (DASHCAM), LGPD E FORO: O veículo dispõe de câmera interna de segurança (dashcam) e kit básico de primeiros socorros. Dados pessoais e de saúde são tratados sob sigilo conforme a LGPD (Lei 13.709/2018). Fica eleito o Foro da Comarca de Conchas/SP. Aceite válido por assinatura física/digital ou confirmação expressa via WhatsApp.`;
 }
-function copyFullContractText() { navigator.clipboard.writeText(getFullContractPlainText()).then(() => showToast('Contrato copiado!')); }
+
+function getFullContractPlainText() {
+ const cleanVal = (document.getElementById('sig-val').value || '0,00').replace(/R\$\s*/gi, '').trim();
+ return buildDetailedContractBody(cleanVal);
+}
+function copyFullContractText() { navigator.clipboard.writeText(getFullContractPlainText()).then(() => showToast('Contrato detalhado copiado!')); }
 function printSignedContract() {
  const mode = document.getElementById('sig-mode').value;
  const sigImg = document.getElementById('sig-canvas').toDataURL('image/png');
  const payer = escapeHtml(document.getElementById('sig-payer').value || 'Contratante');
  const elder = escapeHtml(document.getElementById('sig-elder').value || 'Beneficiário');
  const dest = escapeHtml(document.getElementById('sig-dest').value || '-');
- const val = escapeHtml(document.getElementById('sig-val').value || '-');
+ const cleanVal = escapeHtml((document.getElementById('sig-val').value || '0,00').replace(/R\$\s*/gi, '').trim());
  const sigHtml = mode === 'screen'
  ? `<img src="${sigImg}" style="max-height:75px;"><div style="border-top:1px solid #000;padding-top:4px;">${payer}</div>`
  : (whatsAppAuthRecord ? `<div style="border:1px solid #059669;padding:8px;">✅ Autorizado via WhatsApp por ${escapeHtml(whatsAppAuthRecord.sender)} em ${escapeHtml(whatsAppAuthRecord.timestamp)}</div>` : `<div style="border:1px dashed #666;padding:14px;">Autorização via WhatsApp</div>`);
- document.getElementById('print-area').innerHTML = `<div style="border:2px solid #0f2342;padding:20px;font-size:12px;"><h2>CONTRATO DE PRESTAÇÃO DE SERVIÇOS – MARCOS LISBOA</h2><p><strong>Contratante:</strong> ${payer} | <strong>Beneficiário:</strong> ${elder}</p><p><strong>Destino:</strong> ${dest} | <strong>Valor:</strong> ${val}</p><p style="margin:10px 0;">Cláusulas de atendimento porta a porta no veículo Chevrolet Onix Activ, hora extra proporcional (R$ 50/h), KM extra (R$ 1,50/km), sinal 50% + 50% entrega, proteção LGPD e Foro de Conchas/SP.</p>${sigHtml}</div>`;
+ document.getElementById('print-area').innerHTML = `<div style="border:2px solid #0f2342;padding:20px;font-size:12px;"><h2>CONTRATO DE PRESTAÇÃO DE SERVIÇOS (60+) – MARCOS LISBOA</h2><p><strong>Contratante:</strong> ${payer} | <strong>Beneficiário:</strong> ${elder}</p><p><strong>Destino:</strong> ${dest} | <strong>Valor Total:</strong> ${cleanVal}</p><p style="margin:8px 0;"><strong>Cláusula 1 (Objeto):</strong> Apoio, acompanhamento presencial e concierge sênior no veículo Chevrolet Onix Activ (não caracteriza táxi ou transporte público individual).</p><p style="margin:8px 0;"><strong>Cláusula 2 (Tempo e KM):</strong> Contagem da saída ao retorno seguro; hora extra proporcional (base 50,00/h) e KM extra (1,50/km).</p><p style="margin:8px 0;"><strong>Cláusula 3 (50%/50% e Cancelamento):</strong> 50% sinal na reserva + 50% (e extras) no retorno seguro. Aviso de cancelamento/remarcação com 24h.</p><p style="margin:8px 0;"><strong>Cláusula 4 (Saúde e Emergência):</strong> Declaração de condições clínicas estáveis; sem atos médicos ou medicação sem prescrição; acionamento imediato do SAMU 192 / Bombeiros 193 e família.</p><p style="margin:8px 0;"><strong>Cláusula 5 (Dashcam, LGPD e Foro):</strong> Câmera interna de segurança, sigilo LGPD e Foro da Comarca de Conchas/SP.</p>${sigHtml}</div>`;
  setTimeout(() => window.print(), 100);
 }
 
