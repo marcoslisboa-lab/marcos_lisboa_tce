@@ -650,6 +650,9 @@
  <strong id="q-total-val" style="font-size:0.95rem;color:var(--emerald-700);">R$ 411,00 (Lucro R$ 200,00)</strong>
  </div>
  </div>
+ <div id="q-split-breakdown" style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:0.74rem;color:var(--slate-700);font-weight:700;">
+ Sinal Inicial (50% contratado): R$ 194,50 • Extras Apurados: R$ 0,00 • Saldo Final a Receber: R$ 216,50
+ </div>
  </div>
 
  <div class="btn-row">
@@ -2140,10 +2143,16 @@ function openDeliveryReportModal(tripId = null) {
  const modKey = document.getElementById('calc-modality')?.value || 'consulta';
  const modDefault = MODALITY_TEMPLATES[modKey]?.deliveryDefault || 'A consulta correu super bem e as medicações já foram compradas.';
  const q = getQuoteNumbers();
- const totalNum = trip ? Number(trip.gross || 0) : Number(q.gross || 0);
- const depNum = totalNum / 2;
- const extraNum = 0;
- const balNum = depNum + extraNum;
+
+ const contractedKm = trip ? Number(trip.km || 0) : parseLocaleNum(document.getElementById('calc-km-total')?.value, 0);
+ const baseHrs = trip ? Number(trip.baseHours || 4) : parseLocaleNum(document.getElementById('calc-base-hours')?.value, 4);
+ const tollsVal = trip ? Number(trip.tolls || 0) : parseLocaleNum(document.getElementById('calc-tolls')?.value, 0);
+ const initialContractedTotal = Number(((contractedKm * 1.50) + (baseHrs * 50.00) + tollsVal).toFixed(2));
+ const initialDeposit50 = Number((initialContractedTotal / 2).toFixed(2));
+
+ const totalNum = trip ? Number(trip.gross || initialContractedTotal) : Number(q.gross || initialContractedTotal);
+ const extraNum = Math.max(0, Number((totalNum - initialContractedTotal).toFixed(2)));
+ const balNum = Math.max(0, Number((totalNum - initialDeposit50).toFixed(2)));
 
  document.getElementById('deliv-trip-id').value = trip ? String(trip.id) : '';
  document.getElementById('deliv-elder').value = trip ? trip.elder : (document.getElementById('calc-elder')?.value || '');
@@ -2153,7 +2162,7 @@ function openDeliveryReportModal(tripId = null) {
  document.getElementById('deliv-next-return').value = client?.next || '';
  document.getElementById('deliv-items-delivered').value = (trip && trip.itemsDelivered) ? trip.itemsDelivered : 'Receitas/orientações e pertences conferidos no retorno';
  document.getElementById('deliv-total-val').value = formatClientNum(totalNum);
- document.getElementById('deliv-deposit-val').value = formatClientNum(depNum);
+ document.getElementById('deliv-deposit-val').value = formatClientNum(initialDeposit50);
  document.getElementById('deliv-extra-val').value = formatClientNum(extraNum);
  document.getElementById('deliv-balance-val').value = formatClientNum(balNum);
 
@@ -2846,9 +2855,9 @@ function renderStopwatchDisplay() {
  const contractedKm = parseLocaleNum(document.getElementById('calc-km-total')?.value, 0);
  const odoStart = parseLocaleNum(document.getElementById('calc-km-start')?.value, 0);
  const odoEnd = parseLocaleNum(document.getElementById('calc-km-end')?.value, 0);
- const odoDiff = Math.max(0, odoEnd - odoStart);
+ const odoDiff = Math.max(0, Number((odoEnd - odoStart).toFixed(1)));
  const gpsKm = Number(state.activeStopwatch.gpsKm || 0);
- const traveledKm = gpsKm > 0 ? gpsKm : (state.activeStopwatch.running ? odoDiff : 0);
+ const traveledKm = gpsKm > 0 ? gpsKm : odoDiff;
  const excessKm = Math.max(0, Number((traveledKm - contractedKm).toFixed(1)));
  const excessVal = excessKm * 1.50;
 
@@ -2860,9 +2869,16 @@ function renderStopwatchDisplay() {
  const elTraveled = document.getElementById('live-km-traveled');
  const elExcess = document.getElementById('live-km-excess');
  const elHrStatus = document.getElementById('live-hr-status');
+ const swStatus = document.getElementById('sw-status');
 
  if (elContracted) elContracted.textContent = `${contractedKm.toFixed(1)} km`;
  if (elTraveled) elTraveled.textContent = `${traveledKm.toFixed(1)} km`;
+ if (swStatus && (state.activeStopwatch.running || elapsedMs > 0)) {
+  const modeLabel = gpsKm > 0
+   ? `GPS ativo (${gpsKm.toFixed(1)} km)`
+   : (odoDiff > 0 ? `Odômetro real (${odoDiff.toFixed(1)} km)` : 'Informe KM de chegada/odômetro ou aguarde GPS');
+  swStatus.textContent = `${state.activeStopwatch.running ? 'Em andamento' : 'Pausado'} • ${modeLabel}`;
+ }
  if (elExcess) {
  elExcess.textContent = excessKm > 0 ? `+${excessKm.toFixed(1)} km (+${formatBRL(excessVal)})` : '0,0 km (Dentro da franquia)';
  elExcess.style.color = excessKm > 0 ? '#f87171' : '#34d399';
@@ -2892,15 +2908,16 @@ function haversineKm(lat1, lon1, lat2, lon2) {
 function startGpsTracking() {
  if (!('geolocation' in navigator)) return;
  if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
- lastGpsPos = null;
  gpsWatchId = navigator.geolocation.watchPosition(pos => {
- if (pos.coords.accuracy > 100) return;
+ const acc = Number(pos.coords.accuracy || 999);
+ if (acc > 500) return;
  const nowTs = pos.timestamp || Date.now();
  if (lastGpsPos) {
  const dist = haversineKm(lastGpsPos.lat, lastGpsPos.lon, pos.coords.latitude, pos.coords.longitude);
  const dtHours = Math.max(0.0005, (nowTs - lastGpsPos.ts) / 3600000);
  const speedKmh = dist / dtHours;
- if (dist >= 0.02 && speedKmh <= 145) {
+ const minStep = acc > 80 ? 0.02 : 0.003;
+ if (dist >= minStep && speedKmh <= 180) {
  state.activeStopwatch.gpsKm = Number(((state.activeStopwatch.gpsKm || 0) + dist).toFixed(2));
  safeStorageSet('ml_pro_state', JSON.stringify(state));
  renderStopwatchDisplay();
@@ -2908,7 +2925,7 @@ function startGpsTracking() {
  }
  }
  lastGpsPos = { lat: pos.coords.latitude, lon: pos.coords.longitude, ts: nowTs };
- }, () => {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
+ }, () => {}, { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 });
 }
 
 function stopGpsTracking() {
@@ -2958,12 +2975,17 @@ function swApplyHours() {
  const em = String(endTotalMins % 60).padStart(2, '0');
  document.getElementById('calc-time-end').value = `${eh}:${em}`;
 
- if (state.activeStopwatch.gpsKm > 0) {
  const startOdo = parseLocaleNum(document.getElementById('calc-km-start').value, state.odometer);
- document.getElementById('calc-km-end').value = Math.round(startOdo + state.activeStopwatch.gpsKm);
+ const endOdo = parseLocaleNum(document.getElementById('calc-km-end').value, startOdo);
+ const odoTraveled = Math.max(0, Number((endOdo - startOdo).toFixed(1)));
+ const realKm = state.activeStopwatch.gpsKm > 0 ? Number(state.activeStopwatch.gpsKm.toFixed(1)) : odoTraveled;
+ if (realKm > 0) {
+ if (state.activeStopwatch.gpsKm > 0) {
+  document.getElementById('calc-km-end').value = Math.round(startOdo + realKm);
+ }
  const contracted = parseLocaleNum(document.getElementById('calc-km-total').value, 0);
- if (state.activeStopwatch.gpsKm > contracted) {
- document.getElementById('calc-km-total').value = state.activeStopwatch.gpsKm.toFixed(1);
+ if (realKm > contracted) {
+  document.getElementById('calc-km-total').value = realKm.toFixed(1);
  }
  }
  syncHoursFromTimes();
@@ -3360,10 +3382,20 @@ function recalcQuote() {
  document.getElementById('q-cost-val').textContent = `Ped. ${formatBRL(q.tolls)} | Custo ${formatBRL(q.realCost)}`;
  document.getElementById('q-round-detail').textContent = q.roundDiff > 0 ? `Arredondado +${formatBRL(q.roundDiff)} (de ${formatBRL(q.rawGross)})` : 'Sem ajuste de centavos';
 
+ const initialContracted = Number(((q.km * 1.50) + (q.baseHours * 50.00) + q.tolls).toFixed(2));
+ const initialDeposit50 = Number((initialContracted / 2).toFixed(2));
+ const extrasApurados = Math.max(0, Number((q.gross - initialContracted).toFixed(2)));
+ const saldoFinal = Math.max(0, Number((q.gross - initialDeposit50).toFixed(2)));
+ const splitEl = document.getElementById('q-split-breakdown');
+
  if (q.planId) {
  document.getElementById('q-total-val').textContent = `Coberto pelo Plano (Custo ${formatBRL(q.realCost)})`;
+ if (splitEl) splitEl.textContent = 'Atendimento vinculado a plano ativo.';
  } else {
  document.getElementById('q-total-val').textContent = `${formatBRL(q.gross)} (Lucro ${formatBRL(q.net)})`;
+ if (splitEl) {
+  splitEl.textContent = `Sinal Inicial (50% contratado): ${formatBRL(initialDeposit50)} • Extras Apurados: ${formatBRL(extrasApurados)} • Saldo Final a Receber: ${formatBRL(saldoFinal)}`;
+ }
  }
 }
 
